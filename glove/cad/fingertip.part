@@ -1,0 +1,14 @@
+partdown 3
+part "Gloved fingertip" {
+  material "Hand in fabric" (density: 1050 kg/m3)
+  color "#c7d0d8"
+  bought
+  designation ""
+  param length = 15 mm in 8..30 mm "Joint to tip center"
+  param r0 = 7.6 mm in 5..14 mm "Radius at the joint"
+  param r1 = 7.1 mm in 5..14 mm "Radius at the tip"
+  sketch side_plan on xy { half = path([0, r0], arc([r0, 0], center: [0, 0], way: cw), line([r1, -length]), arc([0, -length - r1], center: [0, -length], way: cw)) }
+  body = revolve(side_plan, axis: y)
+  frame near = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame cap_seat = place(origin: [0, -length, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

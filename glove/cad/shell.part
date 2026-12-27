@@ -1,0 +1,47 @@
+partdown 3
+part "Carapace" {
+  material "PETG"
+  color "#ff6b4a"
+  made by print(walls: 3, infill: 25)
+  or made by print(process: "SLS"), material "PA12"
+
+  // One arch, open at the knuckles and at the wrist, so it prints standing on its wrist end.
+  sketch wrist_out on xz(-87 mm) { outline = polygon([[-40.600 mm, 2.500 mm], [49.600 mm, 2.500 mm], [49.600 mm, 28.200 mm], [44.800 mm, 37.200 mm], [-30.300 mm, 37.200 mm], [-40.600 mm, 20.200 mm]], corner: [0, 0, 9 mm, 6 mm, 12 mm, 12 mm]) }
+  sketch middle_out on xz(-27 mm) { outline = polygon([[-40.600 mm, 2.500 mm], [49.600 mm, 2.500 mm], [49.600 mm, 28.200 mm], [44.800 mm, 37.200 mm], [-30.300 mm, 37.200 mm], [-40.600 mm, 20.200 mm]], corner: [0, 0, 9 mm, 6 mm, 12 mm, 12 mm]) }
+  sketch knuckle_out on xz(4 mm) { outline = polygon([[-30.000 mm, 2.500 mm], [36.600 mm, 2.500 mm], [36.600 mm, 24.200 mm], [30.200 mm, 35.600 mm], [-20.200 mm, 35.600 mm], [-30.000 mm, 22.200 mm]], corner: [0, 0, 9 mm, 6 mm, 12 mm, 12 mm]) }
+  body = loft([wrist_out, middle_out])
+  nose = loft([middle_out, knuckle_out])
+
+  // The hollow, leaving a 2.2 mm wall.
+  sketch wrist_in on xz(-88 mm) { outline = polygon([[-39.600 mm, 1.000 mm], [48.600 mm, 1.000 mm], [48.600 mm, 2.600 mm], [47.400 mm, 3.800 mm], [47.400 mm, 27.650 mm], [43.480 mm, 35.000 mm], [-29.061 mm, 35.000 mm], [-38.400 mm, 19.586 mm], [-38.400 mm, 3.800 mm], [-39.600 mm, 2.600 mm]], corner: [0, 0, 0, 0, 6.8 mm, 3.8 mm, 9.8 mm, 9.8 mm, 0, 0]) }
+  sketch middle_in on xz(-27 mm) { outline = polygon([[-39.600 mm, 1.000 mm], [48.600 mm, 1.000 mm], [48.600 mm, 2.600 mm], [47.400 mm, 3.800 mm], [47.400 mm, 27.650 mm], [43.480 mm, 35.000 mm], [-29.061 mm, 35.000 mm], [-38.400 mm, 19.586 mm], [-38.400 mm, 3.800 mm], [-39.600 mm, 2.600 mm]], corner: [0, 0, 0, 0, 6.8 mm, 3.8 mm, 9.8 mm, 9.8 mm, 0, 0]) }
+  sketch knuckle_in on xz(4.01 mm) { outline = polygon([[-29.000 mm, 1.000 mm], [35.600 mm, 1.000 mm], [35.600 mm, 2.600 mm], [34.400 mm, 3.800 mm], [34.400 mm, 23.625 mm], [28.912 mm, 33.400 mm], [-19.083 mm, 33.400 mm], [-27.800 mm, 21.481 mm], [-27.800 mm, 3.800 mm], [-29.000 mm, 2.600 mm]], corner: [0, 0, 0, 0, 6.8 mm, 3.8 mm, 9.8 mm, 9.8 mm, 0, 0]) }
+  body_room = cut(loft: [wrist_in, middle_in])
+  nose_room = cut(loft: [middle_in, knuckle_in])
+
+  // The front edge sweeps back over the first spools like a visor.
+  sketch visor_plan on yz { outline = path([-20 mm, 0], line([-3 mm, 0]), line([-3 mm, 9 mm]), spline([[-1.6 mm, 20 mm], [2.4 mm, 30 mm], [7 mm, 40 mm]]), line([-20 mm, 40 mm])) }
+  visor = cut(visor_plan)
+
+  // Long slots cool the servos and show the spools turning. Their pointed ends print without support.
+  sketch vents_plan on xy(50 mm) {
+    vent_0 = polygon([[-21.3 mm, 52.9 mm], [-18.4 mm, 50.0 mm], [-15.5 mm, 52.9 mm], [-15.5 mm, 73.1 mm], [-18.4 mm, 76.0 mm], [-21.3 mm, 73.1 mm]], corner: 1 mm)
+    vent_1 = polygon([[-7.1 mm, 44.9 mm], [-4.2 mm, 42.0 mm], [-1.3 mm, 44.9 mm], [-1.3 mm, 74.1 mm], [-4.2 mm, 77.0 mm], [-7.1 mm, 74.1 mm]], corner: 1 mm)
+    vent_2 = polygon([[7.1 mm, 38.9 mm], [10.0 mm, 36.0 mm], [12.9 mm, 38.9 mm], [12.9 mm, 75.1 mm], [10.0 mm, 78.0 mm], [7.1 mm, 75.1 mm]], corner: 1 mm)
+    vent_3 = polygon([[21.3 mm, 42.9 mm], [24.2 mm, 40.0 mm], [27.1 mm, 42.9 mm], [27.1 mm, 74.1 mm], [24.2 mm, 77.0 mm], [21.3 mm, 74.1 mm]], corner: 1 mm)
+    vent_4 = polygon([[35.5 mm, 48.9 mm], [38.4 mm, 46.0 mm], [41.3 mm, 48.9 mm], [41.3 mm, 73.1 mm], [38.4 mm, 76.0 mm], [35.5 mm, 73.1 mm]], corner: 1 mm)
+  }
+  vents = cut(vents_plan, depth: 25 mm)
+
+  // The thumb line leaves under this notch.
+  sketch notch_plan on yz(60 mm) { outline = polygon([[27 mm, 0], [27 mm, 10 mm], [18 mm, 10 mm], [8 mm, 0]], corner: [0, 1.5 mm, 1.5 mm, 0]) }
+  thumb_notch = cut(notch_plan, depth: 30 mm)
+
+  frame thumb_side = place(origin: [49.6 mm, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  screws_thumb = hole(thumb_side, at: [[56.2 mm, 12 mm], [84 mm, 13.5 mm]], d: 2.4 mm, depth: 4 mm)
+  frame little_side = place(origin: [-40.6 mm, 0, 0], z: [-1, 0, 0], x: [0, -1, 0])
+  screws_little = hole(little_side, at: [[-56.2 mm, 12 mm], [-84 mm, 12 mm]], d: 2.4 mm, depth: 4 mm)
+
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.start, at: [0, 0])
+}

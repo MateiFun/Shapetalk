@@ -1,0 +1,13 @@
+partdown 3
+part "Forearm" {
+  material "Hand in fabric" (density: 1050 kg/m3)
+  color "#e3e0da"
+  bought
+  designation ""
+  // rough: a stand-in for the wearer's arm.
+  sketch wrist on xz(-102.5 mm) { outline = ellipse(56 mm, 38 mm, center: [-2 mm, -20 mm]) }
+  sketch middle on xz(-150 mm) { outline = ellipse(61 mm, 43 mm, center: [-2 mm, -22.5 mm]) }
+  sketch elbow on xz(-205 mm) { outline = ellipse(68 mm, 50 mm, center: [-2 mm, -26 mm]) }
+  arm = loft([elbow, middle, wrist])
+  frame place_on = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

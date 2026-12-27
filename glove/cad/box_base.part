@@ -1,0 +1,38 @@
+partdown 3
+part "Forearm box" {
+  material "PETG"
+  color "#f1efe9"
+  made by print(walls: 3, infill: 20)
+  param wide = 62 mm "Width"
+  param long = 82 mm "Length"
+  param high = 13 mm "Height of the base"
+  param wall = 1.8 mm in 1.6..3 mm "Wall"
+
+  // The flat foot carries two 20 mm straps round the forearm.
+  sketch foot_plan on xy { outline = rect(wide + 20 mm, 64 mm, corner: 6 mm) + rect(wide, long, corner: 14 mm) }
+  foot = extrude(foot_plan, 2.4 mm)
+  sketch wall_plan on xy(2.4 mm) { outline = rect(wide, long, corner: 14 mm) - rect(wide - 2 * wall, long - 2 * wall, corner: 14 mm - wall) }
+  walls = extrude(wall_plan, high - 2.4 mm)
+  sketch strap_plan on xy { slot_a = repeat(rect(3.2 mm, 21 mm, corner: 1 mm), at: [[wide / 2 + 3.2 mm, 17 mm], [wide / 2 + 3.2 mm, -17 mm], [-wide / 2 - 3.2 mm, 17 mm], [-wide / 2 - 3.2 mm, -17 mm]]) }
+  strap_slots = cut(strap_plan)
+  // The 50 x 70 mm board rests on these.
+  sketch rest_plan on xy(2 mm) { rest = repeat(circle(d: 6 mm), at: [[21 mm, 30 mm], [-21 mm, 30 mm], [21 mm, -30 mm], [-21 mm, -30 mm]]) }
+  board_rests = extrude(rest_plan, 2.9 mm)
+  // Leads from the hand come in at the front, USB at the elbow end.
+  sketch lead_plan on xz(50 mm) { opening = rect(20 mm, 10 mm, center: [0, 11 mm], corner: 1.5 mm) }
+  lead_opening = cut(lead_plan, depth: 14 mm)
+  sketch usb_plan on xz(-34 mm) { opening = rect(14 mm, 8 mm, center: [0, 12.5 mm], corner: 1.5 mm) }
+  usb_opening = cut(usb_plan, depth: 14 mm)
+  // why: a cable tie through each pair of slots takes a yank before the solder does.
+  sketch tie_plan on xy { tie = repeat(rect(2 mm, 4 mm, corner: 0.6 mm), at: [[-5 mm, 37 mm], [5 mm, 37 mm], [-9 mm, -37 mm], [9 mm, -37 mm]]) }
+  tie_slots = cut(tie_plan)
+  // The lid hooks in here at the front and takes one screw at the back.
+  sketch hook_plan on xz(50 mm) { window = repeat(rect(5.6 mm, 3.6 mm), at: [[-13.7 mm, 8.6 mm], [13.7 mm, 8.6 mm]]) }
+  hook_windows = cut(hook_plan, depth: 24 mm)
+  frame back_face = place(origin: [0, long / 2, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  lid_screw = hole(back_face, at: [-12.8 mm, 9 mm], d: 2.4 mm, depth: 5 mm)
+  frame rim = place(origin: [0, 0, high], z: [0, 0, 1], x: [1, 0, 0])
+  frame board_seat = place(origin: [0, 0, 4.9 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame foot_seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(foot.bottom, at: [0, 0])
+}

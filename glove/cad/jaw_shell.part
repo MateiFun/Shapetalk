@@ -1,0 +1,79 @@
+partdown 3
+part "Fingertip jaw shell" {
+  material "PETG"
+  color "#ff6b4a"
+  made by print(walls: 3, infill: 40)
+  or made by print(process: "SLS"), material "PA12"
+  param tip_r = 7.1 mm in 6.6..7.8 mm "Gloved fingertip radius"
+  let r = tip_r + 0.35 mm
+  let rw = tip_r + 1.1 mm
+  let t = 2.2 mm
+  let hinge_y = 12.5 mm
+  let hinge_z = 1.7 mm
+
+  // Covers the nail and the end of the finger, which carries the line's pull.
+  sketch outside_plan on xy { half = path([0, 16.8 mm], line([rw + t, 16.8 mm]), line([r + t, 0]), arc([0, -r - t], center: [0, 0], way: cw)) }
+  body = revolve(outside_plan, axis: y)
+  // Flat sides leave room for the jaw's arms.
+  sketch width_plan on xy { band = rect(2 * r + 5.8 mm, 40 mm, center: [0, 4 mm]) }
+  flat_sides = cut(width_plan, outside: true)
+  // A hump on the nail side holds the buzzer, off the moving pad.
+  sketch hump_plan on xy(4 mm) { outline = polygon([[-6.2 mm, -6.4 mm], [6.2 mm, -6.4 mm], [6.2 mm, 7.2 mm], [4.4 mm, 9 mm], [-4.4 mm, 9 mm], [-6.2 mm, 7.2 mm]], corner: [2 mm, 2 mm, 0, 0, 0, 0]) }
+  hump = extrude(hump_plan, r + 0.65 mm)
+  // The back of the hump leans, out of the bridge's way.
+  sketch lean_plan on yz { wedge = polygon([[9.1 mm, r + 1.95 mm], [6.4 mm, r + 4.95 mm], [20 mm, r + 4.95 mm], [20 mm, r + 1.95 mm]]) }
+  hump_lean = cut(lean_plan)
+  hump_soft = chamfer(edges(hump.end, hump.side(outline.edge[0]) + hump.side(outline.edge[1]) + hump.side(outline.edge[5]) + hump.side(outline.corner[0]) + hump.side(outline.corner[1])), 0.8 mm, run_on: false)
+  // Only the nail side stays. The pad side is left open for the jaw.
+  sketch open_plan on yz { below = polygon([[-12 mm, 1.1 mm], [-6.4 mm, 1.1 mm], [-5.6 mm, 1.6 mm], [20 mm, 1.6 mm], [20 mm, -14 mm], [-12 mm, -14 mm]]) }
+  pad_side = cut(open_plan)
+  // Two cheeks beside the last joint carry the hinge pins and the strap.
+  sketch cheek_plan on yz(r + 0.65 mm) {
+    cheek = polygon([[3 mm, 4.4 mm], [3 mm, 1.6 mm], [3.8 mm, 1.6 mm], [5 mm, 0.1 mm], [7.4 mm, -0.8 mm], [9 mm, -2.6 mm], [9 mm, -5.4 mm], [16.8 mm, -5.4 mm], [16.8 mm, 1.2 mm], [13.6 mm, 4.4 mm]], corner: [0, 0, 0, 1.5 mm, 1.5 mm, 1 mm, 1 mm, 1 mm, 0.5 mm, 0])
+    strap_slot = rect(5.6 mm, 1.7 mm, center: [13.2 mm, -3 mm], corner: 0.5 mm)
+    outline = cheek - strap_slot
+  }
+  cheek = extrude(cheek_plan, 2.25 mm)
+  other_cheek = mirror(cheek, across: yz)
+  // The cheeks slope down at the back.
+  sketch cheek_top_plan on yz { above = polygon([[13.6 mm, 4.4 mm], [17 mm, 1 mm], [20 mm, 1 mm], [20 mm, 14 mm], [13.6 mm, 14 mm]]) }
+  cheek_top = cut(cheek_top_plan)
+  // Room for the finger.
+  sketch inside_plan on xy { half = path([0, 17 mm], line([rw + 0.01 mm, 17 mm]), line([r, 0]), arc([0, -r], center: [0, 0], way: cw)) }
+  finger_room = cut(inside_plan, axis: y)
+  // The jaw's bridge swings here.
+  sketch notch_plan on xy(20 mm) { notch = polygon([[-4.4 mm, 9 mm], [4.4 mm, 9 mm], [11 mm, 15.6 mm], [11 mm, 20 mm], [-11 mm, 20 mm], [-11 mm, 15.6 mm]]) }
+  bridge_notch = cut(notch_plan, depth: 16.6 mm)
+  // The buzzer sticks in this pocket, against the nail.
+  sketch coin_plan on xy(r + 2.75 mm) { pocket = circle(d: 10.5 mm, center: [0, 0.5 mm]) }
+  coin_pocket = cut(coin_plan, depth: 6 mm)
+  // Its leads run back along this groove.
+  sketch lead_plan on xz(-4 mm) { groove = rect(2.4 mm, 4 mm, center: [0, r - 0.85 mm]) }
+  lead_groove = cut(lead_plan, depth: 8 mm)
+  // The jaw comes over the tip with its pad tipped down, then drops onto these pins. The finger then keeps it there.
+  sketch pin_plan on yz(9.2 mm) { pin = circle(d: 4 mm, center: [hinge_y, hinge_z]) }
+  pin = extrude(pin_plan, 3.25 mm)
+  pin_tip = chamfer(edges(pin.end), 0.4 mm)
+  other_pin = mirror(pin + pin_tip, across: yz)
+  // why: a rounded root, because the line's pull tears hardest where the pins leave the cheeks.
+  pin_root = fillet(edges(cheek.end, pin.sides) + edges(other_cheek.end, other_pin.sides), 0.6 mm)
+  // why: the closing stop. The jaw's posts meet these ledges before the pad can press too deep. They stay inside the jaw's arms, so the jaw can go on, and a skirt keeps skin out of them.
+  sketch ledge_plan on xz(-3 mm) { ledge = polygon([[7.6 mm, 2.3 mm], [r + 2.9 mm, 2.3 mm], [r + 2.9 mm, 3.6 mm], [7.4 mm, 6.6 mm], [7.2 mm, 3.6 mm]]) }
+  ledge = extrude(ledge_plan, 4.6 mm)
+  sketch skirt_plan on yz(14.5 mm) { room = rect(4.6 mm, 3.1 mm, center: [0.7 mm, 0.75 mm]) }
+  skirt = cut(skirt_plan, depth: 6 mm)
+  other_skirt = mirror(skirt, across: yz)
+  other_ledge = mirror(ledge, across: yz)
+  // The hold-off elastics hook over these pegs.
+  sketch peg_plan on xy(9.9 mm) { peg = polygon([[5 mm, -6.2 mm], [9.5 mm, -6.2 mm], [9.5 mm, -5 mm], [5 mm, -0.5 mm]]) }
+  peg = extrude(peg_plan, 1.6 mm)
+  sketch peg_head_plan on xy(9.3 mm) { head = polygon([[8.7 mm, -6.2 mm], [9.5 mm, -6.2 mm], [9.5 mm, -5 mm], [8.7 mm, -4.2 mm]]) }
+  peg_head = extrude(peg_head_plan, 2.8 mm)
+  other_peg = mirror(peg + peg_head, across: yz)
+
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame coin_seat = place(origin: [0, 0.5 mm, r - 0.05 mm], z: [0, 0, -1], x: [1, 0, 0])
+  frame hinge = place(origin: [0, hinge_y, hinge_z], z: [-1, 0, 0], x: [0, 0, 1])
+  // why: nail side down, so the line's pull runs along the layers.
+  frame print_bed = place(hump.end, at: [0, 0])
+}

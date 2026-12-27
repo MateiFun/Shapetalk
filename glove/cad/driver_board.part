@@ -1,0 +1,17 @@
+partdown 3
+part "Wiring board" {
+  mass 14 g
+  color "#c9a25a"
+  bought
+  designation "Perfboard 50 x 70 mm, with a ULN2003A driver chip and a 1000 uF 10 V capacitor"
+  sketch board_plan on xy { outline = rect(50 mm, 70 mm, corner: 1 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch chip_plan on board.top { chip = rect(6.6 mm, 19.5 mm, center: [-20 mm, 6 mm]) }
+  chip = extrude(chip_plan, 4.5 mm)
+  sketch can_plan on xz(-12 mm) { can = circle(d: 8 mm, center: [20 mm, 5.4 mm]) }
+  can = extrude(can_plan, 16 mm)
+  color chip "#2a2c30"
+  color can "#3a5a8c"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame controller_seat = place(origin: [0, 5 mm, 1.6 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,18 @@
+partdown 3
+part "Controller board" {
+  mass 10 g
+  color "#30343a"
+  bought
+  designation "ESP32 development board, 30 pins, USB-C"
+  // rough: typical 30-pin board, 51.5 x 28.5 mm.
+  sketch board_plan on xy(2.5 mm) { outline = rect(28.5 mm, 51.5 mm, corner: 1.5 mm) }
+  board = extrude(board_plan, 1.6 mm)
+  sketch pins_plan on xy { rows = repeat(rect(2.5 mm, 38 mm), at: [[-12.7 mm, 0], [12.7 mm, 0]]) }
+  pins = extrude(pins_plan, 2.5 mm)
+  sketch can_plan on board.top { can = rect(16 mm, 18 mm, center: [0, -15 mm])
+    usb = rect(9 mm, 7.4 mm, center: [0, 23 mm])
+    chip = rect(5 mm, 5 mm, center: [3 mm, 9 mm]) }
+  chips = extrude(can_plan, 3.1 mm)
+  color chips "#c9ccd0"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

@@ -1,0 +1,34 @@
+partdown 3
+part "Fingertip cap" {
+  material "PETG"
+  color "#ff6b4a"
+  made by print(walls: 3, infill: 40)
+  or made by print, material "TPU"
+  param tip_r = 7.1 mm in 5.5..12 mm "Gloved fingertip radius"
+  let r = tip_r + 0.35 mm
+  let rb = tip_r + 0.9 mm
+  let t = 1.6 mm
+  let c = cos(48 deg)
+  let s = sin(48 deg)
+
+  // Thimble, open at the end so the real fingertip still feels things.
+  sketch outside_plan on xy { half = path([0, 12 mm], line([rb + t, 12 mm]), line([r + t, 0]), arc([(r + t) * c, -(r + t) * s], center: [0, 0], way: cw), line([0, -(r + t) * s])) }
+  body = revolve(outside_plan, axis: y)
+  // Pad under the finger holds the buzzer against the skin.
+  sketch pad_plan on yz { outline = polygon([[12 mm, -4 mm], [12 mm, -r - 2.4 mm], [9.6 mm, -r - 4.8 mm], [-3.6 mm, -r - 4.8 mm], [-6 mm, -r - 1.5 mm], [-4 mm, -4 mm]], corner: [0, 0, 1 mm, 1.5 mm, 1 mm, 0]) }
+  pad = extrude(pad_plan, 13.8 mm, both: true)
+  // why: the line's loop hooks into this notch, so with no power it still flicks off by hand.
+  sketch crest_plan on yz { outline = polygon([[11 mm, 4 mm], [11 mm, r + 1.2 mm], [6.6 mm, r + 5.6 mm], [-1.6 mm, r + 5.6 mm], [-1.6 mm, r + 4.4 mm], [1.8 mm, r + 3.9 mm], [1.8 mm, r + 2.4 mm], [-3 mm, r + 0.6 mm], [-3 mm, 4 mm]], corner: [0, 0, 1.6 mm, 0.6 mm, 0.4 mm, 0.7 mm, 0.7 mm, 0, 0]) }
+  crest = extrude(crest_plan, 4.4 mm, both: true)
+  // Room for the finger.
+  sketch inside_plan on xy { half = path([0, 13 mm], line([rb + 0.05 mm, 13 mm]), line([r, 0]), arc([r * c, -r * s], center: [0, 0], way: cw), line([(r + t) * c, -(r + t) * s - 0.01 mm]), line([(r + t) * c, -20 mm]), line([0, -20 mm])) }
+  finger_room = cut(inside_plan, axis: y)
+  sketch coin_plan on xy { pocket = circle(d: 10.5 mm, center: [0, 2.2 mm]) }
+  coin_pocket = cut(coin_plan, depth: r + 3.1 mm)
+  // The buzzer leads run back along this groove.
+  sketch lead_plan on xz(-2.2 mm) { groove = rect(2.6 mm, 4 mm, center: [0, -r + 0.6 mm]) }
+  lead_groove = cut(lead_plan, depth: 12 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame coin_seat = place(origin: [0, 2.2 mm, -r - 0.15 mm], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.back, at: [0, 0])
+}

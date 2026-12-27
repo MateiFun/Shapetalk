@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Squeeze lab</title>
+<meta name="claude:search" content="An interactive 3D builder for printed parts where you feel stiffness before printing. A person picks a tube, case or clip, squeezes it with a virtual hand, and drags a feel scale that works out the wall thickness. Bright yellow stage with a coloured part and a white hand. Also known as a haptic design tool, stiffness calculator or snap-fit tester.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--stage:light-dark(#ffcf33,#6b4c00);--bg:light-dark(#fff,#17130a);--ink:light-dark(#1d1503,#fff3d2);--soft:light-dark(#6a5a30,#cdb98a);--line:light-dark(#e6d9b0,#4a3d1c);--blue:light-dark(#1f3bff,#9db0ff);--on:light-dark(#fff,#10184a);--warn:light-dark(#b3210d,#ff9d85)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1{font-size:clamp(30px,4.6vw,46px);line-height:1.05;margin:0;font-weight:700;text-wrap:balance}
+h2{font-size:20px;line-height:1.2;margin:0 0 10px;font-weight:700}
+p{margin:0;max-width:66ch}
+button{font:500 16px/1.2 Rubik,system-ui,sans-serif;min-height:44px;padding:0 16px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+
+<style>
+.top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr)}
+.stage{background:var(--stage);position:relative;min-height:600px;color:light-dark(#1d1503,#fff3d2)}
+.stage header{position:absolute;inset:0 0 auto;padding:24px clamp(16px,3vw,36px);pointer-events:none;z-index:1}
+#say{margin-top:8px;font-size:17px;max-width:44ch}
+#say b{font-weight:700}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:pan-y;cursor:grab;display:block}
+.hold{position:absolute;inset:auto clamp(16px,3vw,36px) 20px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;z-index:1}
+#hold{background:#1d1503;color:#fff;border-color:#1d1503;min-height:52px;padding:0 22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.hold span{font-size:15px}
+.side{padding:24px clamp(16px,3vw,36px);display:grid;gap:22px;align-content:start}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row button{flex:1 1 90px;padding:0 8px}
+label.r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:0 12px;font-size:15px}
+label.r output{font-weight:700;font-variant-numeric:tabular-nums}
+label.r input{grid-column:1/-1}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--blue);cursor:pointer}
+#sizes{display:grid;gap:4px}
+@media(max-width:860px){.top{grid-template-columns:minmax(0,1fr)}.stage{min-height:min(620px,82vh)}#sizes{grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:4px 24px}}
+</style>
+<main>
+<div class="top">
+  <section class="stage" aria-label="The part and the hand">
+    <header><h1>Squeeze it before you print it</h1><p id="say">Loading the 3D view.</p></header>
+    <canvas id="c" aria-label="3D view of the part in a hand. Press the part to squeeze it, drag beside it to turn."></canvas>
+    <div class="hold"><button id="hold" type="button">Hold to squeeze</button><span id="now">Or press on the part itself</span></div>
+  </section>
+  <section class="side" aria-label="Design the part">
+    <div><h2>Part</h2><div class="row" id="shapes"></div></div>
+    <div><h2>Plastic</h2><div class="row" id="mats"></div></div>
+    <div id="sizes"></div>
+    <div class="row"><button type="button" id="pin">Pin to compare</button><button type="button" id="reset">Start over</button><button type="button" id="stl" hidden>Save for printing (STL)</button></div>
+    <p id="note" role="status" style="font-size:15px;color:var(--soft)"></p>
+  </section>
+</div>
+
+<style>
+.feel{background:var(--ink);color:var(--bg);padding:26px clamp(16px,3vw,36px) 24px}
+.feel p{max-width:80ch}
+.scale{position:relative;margin-top:4px;padding-top:26px}@media(max-width:560px){.zones{font-size:13px!important}.zones span{padding:0!important}}
+#feel{appearance:none;-webkit-appearance:none;background:none;display:block;position:relative;z-index:1}
+#feel::-webkit-slider-runnable-track{height:26px;border-radius:13px;background:linear-gradient(90deg,#ff9ebd 0 21.2%,#ffb74a 21.2% 42.3%,#ffe04a 42.3% 56.8%,#6fd6e8 56.8% 69.7%,#93a0c9 69.7%)}
+#feel::-moz-range-track{height:26px;border-radius:13px;background:linear-gradient(90deg,#ff9ebd 0 21.2%,#ffb74a 21.2% 42.3%,#ffe04a 42.3% 56.8%,#6fd6e8 56.8% 69.7%,#93a0c9 69.7%)}
+#feel::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;margin-top:-7px;border-radius:50%;background:#1f3bff;border:4px solid #fff;box-shadow:0 0 0 2px #1d1503}
+#feel::-moz-range-thumb{width:32px;height:32px;border-radius:50%;background:#1f3bff;border:4px solid #fff;box-shadow:0 0 0 2px #1d1503}
+.zones{display:grid;grid-template-columns:21.2fr 21.1fr 14.5fr 12.9fr 30.3fr;font-size:14px;gap:0}
+.zones span{padding-right:4px}
+#ghost{position:absolute;top:0;transform:translateX(-50%);font-size:14px;font-weight:700;white-space:nowrap}
+#ghost::after{content:"";position:absolute;left:50%;top:22px;width:3px;height:36px;background:currentColor;margin-left:-1.5px}
+</style>
+<section class="feel" aria-label="Feel scale">
+  <h2>Drag to the feel you want</h2>
+  <p id="solve">The wall thickness follows, because a wall twice as thick is about eight times as stiff.</p>
+  <div class="scale"><div id="ghost" hidden>Pinned</div>
+    <input type="range" id="feel" min="0" max="1000" step="1" aria-label="How stiff it feels at each fingertip">
+    <div class="zones" aria-hidden="true"><span>Mushy</span><span>Soft</span><span>Springy</span><span>Firm</span><span>Solid, the glove can't go stiffer</span></div></div>
+</section>
+
+<style>
+.low{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;padding:30px clamp(16px,3vw,36px)}
+.f{display:grid;grid-template-columns:60px minmax(0,1fr) 74px;gap:10px;align-items:center;font-size:15px;min-height:30px}
+.f i{display:block;height:14px;border-radius:7px;background:var(--line);overflow:hidden}
+.f i b{display:block;height:100%;width:0;background:var(--blue);border-radius:7px}
+.f span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.big{font-size:34px;font-weight:700;line-height:1.1;font-variant-numeric:tabular-nums}
+.facts{display:grid;gap:12px}
+pre{margin:10px 0;padding:12px;background:light-dark(#fff3c9,#2b230f);border-radius:12px;overflow-x:auto;font-size:14px}
+.warn{color:var(--warn);font-weight:500}
+@media(max-width:900px){.low{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.low{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="low">
+  <div><h2>What each finger feels</h2><div id="fingers"></div><p style="font-size:14px;color:var(--soft);margin-top:8px">Resistance in newtons. The glove is meant to stop at 6.</p></div>
+  <div class="facts"><h2 style="margin:0">Will it work?</h2>
+    <div><div class="big" id="dent"></div><div id="dentT"></div></div>
+    <div id="fit"></div><div id="risk"></div><div id="print"></div></div>
+  <div><h2>What the glove is told</h2><p style="font-size:15px">Where each finger touches (0 flat, 1 fist), then how stiff it is in N per mm, thumb to pinky.</p>
+    <pre id="line"></pre><div class="row"><button type="button" id="copy">Copy</button><button type="button" id="link" hidden>Connect glove</button></div><p id="linkT" style="font-size:14px;color:var(--soft);margin-top:8px"></p></div>
+</section>
+
+<style>
+.how{background:light-dark(#fff3c9,#2b230f);padding:28px clamp(16px,3vw,36px) 36px}
+.how div{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px 36px}
+.how a{color:var(--blue)}
+.how p{font-size:15px}
+</style>
+<section class="how"><h2>How far to trust it</h2><div>
+  <p>These are hand-formula estimates for hollow parts: a thin ring for the tube, a flat plate for the case and a bending arm for the clip. Real prints vary, so expect to be off by a third or more until you've squeezed a test piece.</p>
+  <p>Stiffness comes from Bambu Lab data sheets: <a href="https://wiki.bambulab.com/filament-acc/abs-asa-pc/bambu_pla_basic_technical_data_sheet.pdf">PLA Basic</a> 2,750 MPa in bending, <a href="https://www.additiveinn.com/store/bambu-lab-filament?product=TPU+95A+HF">PETG Basic</a> 1,950 MPa and <a href="https://store.bblcdn.eu/s8/default/16df21baf482453999b3dbb61cc110e7/Bambu_TPU_95A_HF_Technical_Data_Sheet.pdf">TPU 95A HF</a> 9.8 MPa in tension. Clip limits for frequent use are <a href="https://lyramaker.com/guides/snap-fits/">1.2% for PLA and 2.2% for PETG</a>, and published figures disagree.</p>
+  <p>The glove can only resist your fingers. It can't show weight, sharp edges or a part pushing back. Finger positions are estimated from hand length, and the comfortable width is <a href="https://stacks.cdc.gov/view/cdc/197408">19.7% of hand length</a>.</p>
+</div></section>
+</main>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),clamp=(v,a,b)=>Math.min(b,Math.max(a,v)),PI=Math.PI;
+const MATS={PLA:{E:2750,rho:1.24,strain:.012,c:0xff5a3c},PETG:{E:1950,rho:1.27,strain:.022,c:0x12b5c9},TPU:{E:9.8,rho:1.22,strain:.1,c:0xff7fa8}};
+const S={
+ tube:{name:'Tube',d:{D:[25,90,64,'Width'],H:[40,140,110,'Height'],t:[.8,6,1.2,'Wall']}},
+ box:{name:'Case',d:{D:[30,90,60,'Width'],H:[40,140,110,'Height'],L:[30,100,70,'Depth'],t:[.8,6,1.2,'Wall']}},
+ clip:{name:'Clip',d:{D:[16,60,34,'Width'],L:[15,60,34,'Arm length'],B:[6,30,14,'Arm width'],t:[.8,6,2,'Arm thickness'],y:[.6,4,1.6,'Catch depth']}}};
+const NAMES=['Thumb','Index','Middle','Ring','Pinky'],SEG=[[32,27],[40,23,23],[44,26,24],[41,25,24],[32,18,20]],CAP=6;
+const fresh=()=>({shape:'tube',mat:'PETG',hand:178,p:Object.fromEntries(Object.entries(S).map(([k,s])=>[k,Object.fromEntries(Object.entries(s.d).map(([a,v])=>[a,v[2]]))])),pin:null});
+let st=fresh();
+const good=s=>s&&S[s.shape]&&MATS[s.mat]&&Object.keys(S).every(k=>s.p&&s.p[k]&&Object.keys(S[k].d).every(a=>isFinite(s.p[k][a])));
+
+// ---- mechanics: kd is newtons per mm that the whole grip closes ----
+// Centre-loaded plate, sag = c P a^2 / D, by side ratio 1, 1.2, 1.4, 1.6, 1.8, 2, 3 (Timoshenko): hinged edges, clamped edges
+const RAT=[1,1.2,1.4,1.6,1.8,2,3],PLATE=[[.0116,.01353,.01484,.0157,.0162,.01651,.0169],[.0056,.00647,.00691,.00712,.0072,.00722,.00725]];
+function tab(T,r){for(let i=1;i<7;i++)if(r<=RAT[i])return T[i-1]+(T[i]-T[i-1])*(r-RAT[i-1])/(RAT[i]-RAT[i-1]);return T[6]}
+function mech(s,t){
+  const p={...s.p[s.shape]},m=MATS[s.mat];if(t!=null)p.t=t;let kd,n;
+  if(s.shape=='tube'){const R=(p.D-p.t)/2,b=Math.min(p.H,80+p.D);n=clamp(Math.floor(p.H/21),1,4);kd=m.E*b*p.t**3/12/(.149*R**3)}
+  else if(s.shape=='box'){const a=Math.min(p.H,p.L),r=Math.max(p.H,p.L)/a,al=(tab(PLATE[0],r)+tab(PLATE[1],r))/2; // edges held somewhere between hinged and clamped
+    
+    n=clamp(Math.floor(p.H/21),1,4);kd=m.E*p.t**3/(12*(1-.35**2))/(al*a*a)/2}
+  else{n=1;kd=3*m.E*(p.B*p.t**3/12)/p.L**3/2}
+  const kf=2*kd/n;return{p,m,n,kd,kf,k:[n*kf,...[1,2,3,4].map(i=>i<=n?kf:0)]}}
+const LO=Math.log(.02),HI=Math.log(40),toPos=k=>1000*(Math.log(clamp(k,.02,40))-LO)/(HI-LO),toK=v=>Math.exp(LO+v/1000*(HI-LO));
+const word=k=>k<.1?'Mushy':k<.5?'Soft':k<1.5?'Springy':k<4?'Firm':'Solid';
+function solve(k){const r=S[st.shape].d.t;let a=r[0],b=r[1];if(mech(st,a).kf>=k)return a;if(mech(st,b).kf<=k)return b;for(let i=0;i<40;i++){const m=(a+b)/2;mech(st,m).kf<k?a=m:b=m}return(a+b)/2}
+function curls(s){const p=s.p[s.shape],q=s.hand/178,R=s.shape=='box'?Math.sqrt(p.D*p.L)/2:p.D/2;
+  return SEG.map((g,i)=>clamp(g.reduce((x,l)=>x+2*Math.atan(l*q/2/(R+8)),0)/(i?260:140)*180/PI,.02,.98))}
+function glove(s=st){const m=mech(s),c=curls(s);return'set '+c.map((x,i)=>m.k[i]?x.toFixed(3)+' '+clamp(m.k[i],.02,20).toFixed(2):'-1 0').join(' ')}
+function volume(p){return st.shape=='tube'?PI*(p.D-p.t)*p.t*p.H:st.shape=='box'?p.D*p.L*p.H-(p.D-2*p.t)*(p.L-2*p.t)*(p.H-2*p.t):p.B*(2*p.L*p.t+p.D*p.t*1.5+2*p.y*p.y)}
+
+// ---- controls ----
+const fmt=(v,u='mm')=>(+v.toFixed(v<10?2:0))+' '+u;
+$('shapes').innerHTML=Object.entries(S).map(([k,s])=>`<button type="button" data-s="${k}">${s.name}</button>`).join('');
+$('mats').innerHTML=Object.keys(MATS).map(k=>`<button type="button" data-m="${k}">${k}</button>`).join('');
+$('fingers').innerHTML=NAMES.map((n,i)=>`<div class="f"><span>${n}</span><i><b id="b${i}"></b></i><span id="v${i}"></span></div>`).join('');
+function sliders(){const d=S[st.shape].d,p=st.p[st.shape];
+  $('sizes').innerHTML=Object.entries(d).map(([k,[a,b,,n]])=>`<label class="r">${n}<output id="o_${k}"></output><input type="range" id="s_${k}" data-k="${k}" min="${a}" max="${b}" step="${b>10?1:.05}" value="${p[k]}"></label>`).join('')
+   +`<label class="r">Your hand, wrist to fingertip<output id="o_hand"></output><input type="range" id="s_hand" min="150" max="215" step="1" value="${st.hand}"></label>`}
+const say=(id,t,w)=>{$(id).textContent=t;$(id).className=w?'warn':''};
+function update(){
+  const m=mech(st),p=m.p,five=5/m.kf;
+  document.querySelectorAll('[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==st.shape));
+  document.querySelectorAll('[data-m]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.m==st.mat));
+  for(const k in S[st.shape].d){$('o_'+k).textContent=fmt(p[k]);if(document.activeElement!=$('s_'+k))$('s_'+k).value=p[k]}
+  $('o_hand').textContent=fmt(st.hand);
+  if(document.activeElement!=$('feel')||!dragging)$('feel').value=toPos(m.kf);
+  $('feel').setAttribute('aria-valuetext',word(m.kf)+', '+m.kf.toPrecision(2)+' newtons per millimetre');
+  const deep=five>p.D*.3;
+  $('say').innerHTML='<b></b> ';$('say').firstChild.textContent=word(m.kf)+'.';
+  $('say').append(deep?'Pressing with 5 N a finger folds it nearly flat.':`Press with 5 N a finger and each side gives ${five<.05?'less than 0.05':+five.toPrecision(2)} mm.`);
+  $('dent').textContent=m.kf>=100?'100+ N':m.kf<.01?'under 0.01 N':(+m.kf.toPrecision(2))+' N';$('dentT').textContent='from each finger to push it in 1 mm';
+  const best=st.hand*.197;
+  say('fit',st.shape=='tube'?`Grip: ${fmt(p.D)} wide. The most comfortable width for your hand is near ${fmt(best)}${p.D>best+22?', so this is more cup than handle.':p.D<best-8?', so this is thin to hold.':', so this suits it.'}`:st.shape=='box'?`Grip: ${p.D>st.hand*.45?'wide for your hand, a stretch to hold in one.':'narrow enough to hold in one hand.'}`:`Release: ${(m.kf*p.y).toFixed(1)} N from finger and thumb.${m.kf*p.y>20?' That is a hard pinch.':m.kf*p.y<1?' That may pop open by itself.':''}`,st.shape=='clip'&&(m.kf*p.y>20||m.kf*p.y<1));
+  if(st.shape=='clip'){const e=1.5*p.t*p.y/p.L**2;say('risk',`Bending: ${(e*100).toFixed(1)}% at the catch, limit about ${(m.m.strain*100).toFixed(1)}% for ${st.mat}. ${e>m.m.strain?'It may crack. Make the arm longer or thinner.':'Within the limit.'}`,e>m.m.strain)}
+  else if(st.shape=='tube'){const R=(p.D-p.t)/2,P=10*m.n,b=Math.min(p.H,80+p.D),e=.318*P*R*6/(b*p.t**2)/m.m.E;say('risk',`Hard squeeze, 10 N a finger: bends ${(e*100).toFixed(1)}%, limit about ${(m.m.strain*100).toFixed(1)}%. ${e>m.m.strain?'It may crack or stay bent.':'Should spring back.'}`,e>m.m.strain)}
+  else say('risk',five>p.t*.5?'The wall gives more than half its thickness, so the real one will feel stiffer than this.':'The wall bends little enough for the estimate to hold.');
+  $('print').textContent=`Print: about ${Math.round(volume(p)*m.m.rho/1000)||1} g, wall of ${Math.max(1,Math.round(p.t/.4))} lines with a 0.4 mm nozzle.`;
+  $('line').textContent=glove();
+  const g=st.pin&&good(st.pin)?mech(st.pin):null;$('ghost').hidden=!g;$('pin').textContent=g?'Unpin':'Pin to compare';
+  if(g){$('ghost').style.left=`calc(20px + (100% - 40px) * ${toPos(g.kf)/1000})`;const x=m.kf/g.kf;$('note').textContent=`Pinned: ${S[st.pin.shape].name.toLowerCase()}, ${st.pin.mat}, ${fmt(g.p.t)} wall. ${Math.abs(x-1)<.03?'Both feel the same.':x>1?`This one is ${x.toPrecision(2)} times stiffer.`:`This one is ${(1/x).toPrecision(2)} times softer.`}`}
+  else $('note').textContent='';
+  save();build()}
+const save=()=>{try{localStorage.setItem('squeeze-lab-1',JSON.stringify(st))}catch(e){}};
+window.claude?.hot?.snapshot?.(()=>st);
+let dragging=false;
+$('shapes').onclick=e=>{const s=e.target.dataset.s;if(s){st.shape=s;sliders();update();poke()}};
+$('mats').onclick=e=>{const s=e.target.dataset.m;if(s){st.mat=s;update();poke()}};
+$('sizes').oninput=e=>{const k=e.target.dataset.k;if(k)st.p[st.shape][k]=+e.target.value;else st.hand=+e.target.value;$('solve').textContent=HINT;update()};
+const HINT=$('solve').textContent;
+$('feel').oninput=()=>{dragging=true;const k=toK(+$('feel').value),t=solve(k);st.p[st.shape].t=Math.round(t*20)/20;const r=S[st.shape].d.t;
+  $('solve').textContent=mech(st,r[1]).kf<k*.97?`${fmt(r[1])} is the thickest wall here. For stiffer, pick another plastic or a smaller part.`:mech(st,r[0]).kf>k*1.03?`${fmt(r[0])} is the thinnest wall that prints well. For softer, try TPU or a bigger part.`:`${word(k)} needs a ${fmt(st.p[st.shape].t)} wall in ${st.mat}.`;update()};
+$('feel').onchange=()=>{dragging=false;$('feel').value=toPos(mech(st).kf);poke()};
+$('pin').onclick=()=>{st.pin=st.pin?null:JSON.parse(JSON.stringify({...st,pin:null}));update()};
+$('reset').onclick=()=>{st=fresh();sliders();$('solve').textContent=HINT;update()};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(glove());$('linkT').textContent='Copied.'}catch(e){$('linkT').textContent='Copying is blocked here. Select the line instead.'}};
+
+// ---- 3D ----
+let ready=false,scene,cam,ren,part=[],partG,fings=[],tips=[],palm,wrist,ray,yaw=.5,pitch=.3,shown=0,gap=14,force=0,held=false,demo=0,lastBuild='';
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+function build(){if(!ready)return;const p=st.p[st.shape],key=JSON.stringify([st.shape,st.mat,p]);if(key==lastBuild)return;lastBuild=key;
+  part.forEach(m=>{partG.remove(m);m.geometry.dispose();m.material.dispose()});part=[];
+  const add=(g,o={})=>{const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({color:MATS[st.mat].c,roughness:.55,side:THREE.DoubleSide,...o}));m.castShadow=true;m.receiveShadow=true;m.userData.base=g.attributes.position.array.slice();partG.add(m);part.push(m)};
+  const slab=(w,h,d,x,y,z,a=1,b=1,c=1,o)=>{const g=new THREE.BoxGeometry(w,h,d,a,b,c);g.translate(x,y,z);add(g,o)};
+  if(st.shape=='tube'){const o=p.D/2,i=o-p.t;add(new THREE.CylinderGeometry(o,o,p.H,72,1,true));add(new THREE.CylinderGeometry(i,i,p.H,72,1,true));
+    for(const y of[-1,1]){const g=new THREE.RingGeometry(i,o,72);g.rotateX(-PI/2);g.translate(0,y*p.H/2,0);add(g)}}
+  else if(st.shape=='box'){const{D,H,L,t}=p;for(const s of[-1,1]){slab(t,H,L,s*(D-t)/2,0,0,1,12,12);slab(D-2*t,H,t,0,0,s*(L-t)/2)}
+    slab(D-2*t,t,L-2*t,0,-(H-t)/2,0);slab(D-2*t,t,L-2*t,0,(H-t)/2,0,1,1,1,{transparent:true,opacity:.45})}
+  else{const{D,L,B,t,y}=p;slab(D,t*1.5,B,0,-L/2-t*.75,0);for(const s of[-1,1]){slab(t,L,B,s*(D-t)/2,0,0,1,16,1);
+    const sh=new THREE.Shape([[0,0],[y,0],[0,y*2]].map(a=>new THREE.Vector2(...a))),g=new THREE.ExtrudeGeometry(sh,{depth:B,bevelEnabled:false});g.translate(0,L/2-y*2,-B/2);if(s<0)g.scale(-1,1,1);g.translate(s*D/2,0,0);add(g)}}
+  bend(-1)}
+let bent=-2;
+function bend(d){if(d==bent)return;bent=d;d=Math.max(0,d);const p=st.p[st.shape];
+  for(const m of part){const a=m.geometry.attributes.position,b=m.userData.base,o=a.array;
+    for(let i=0;i<b.length;i+=3){let x=b[i],y=b[i+1],z=b[i+2];
+      if(st.shape=='tube'){const r=Math.hypot(x,z)||1,q=(x*x-z*z)/(r*r),f=(r-d*(q>0?q:q*.92))/r;x*=f;z*=f}
+      else if(st.shape=='box'){if(Math.abs(x)>p.D/2-p.t-.01&&Math.abs(z)<=p.L/2){x-=Math.sign(x)*d*Math.cos(PI*clamp(y/p.H,-.5,.5))*Math.cos(PI*clamp(z/p.L,-.5,.5))}}
+      else{const s=clamp((y+p.L/2)/p.L,0,1);x-=Math.sign(x)*d*(3*s*s-s**3)/2}
+      o[i]=x;o[i+1]=y;o[i+2]=z}
+    a.needsUpdate=true;m.geometry.computeVertexNormals()}}
+function pose(open,d){const p=st.p[st.shape],q=st.hand/178,hw=p.D/2-d+open+7.5,m=mech(st),back=(st.shape=='tube'?p.D/2:st.shape=='box'?p.L/2:p.B/2)+20,top=st.shape=='clip'?p.L/2-3:Math.min(p.H/2-12,32*q);
+  for(let i=0;i<5;i++){const s=i?1:-1,used=m.k[i]>0,y=i?top-(i-1)*21*q:top-(st.shape=='clip'?0:12),x=used?hw:p.D/2+26,len=(i?SEG[i].reduce((a,b)=>a+b):68)*q;
+    const zt=used?0:-back*.4,c=new THREE.CatmullRomCurve3([V(s*x,y,zt+4),V(s*(x+3),y,zt-len*.28),V(s*x*.92,y-1,-Math.max(back*.75,len*.55)),V(s*Math.min(x*.5,24),y-(i?4:14),-back-14)]);
+    fings[i].geometry.dispose();fings[i].geometry=new THREE.TubeGeometry(c,18,(i==4?6.3:i?7.2:8.2)*q,10);
+    tips[i].position.set(s*x,y,zt+3);const f=used&&open<=0?clamp(force/6,0,1):0;tips[i].material.color.setHex(0x1f3bff).lerp(new THREE.Color(0xffffff),(1-f)*.12);tips[i].scale.setScalar(q*(1+.12*f))}
+  palm.position.set(0,top-34*q,-back-20);palm.scale.set(.94*q,1.05*q,.36*q);wrist.position.set(0,top-108*q,-back-32);wrist.scale.setScalar(q)}
+function init(){
+  if(!window.THREE){$('say').textContent='The 3D view could not load, but the numbers below still work.';return}
+  try{ren=new THREE.WebGLRenderer({canvas:$('c'),antialias:true,alpha:true})}catch(e){$('say').textContent='This browser has no 3D view, but the numbers below still work.';return}
+  scene=new THREE.Scene;cam=new THREE.PerspectiveCamera(30,1,10,3000);ren.shadowMap.enabled=true;ren.shadowMap.type=THREE.PCFSoftShadowMap;ren.outputEncoding=THREE.sRGBEncoding;
+  scene.add(new THREE.HemisphereLight(0xffffff,0xc79a2a,.75));const l=new THREE.DirectionalLight(0xffffff,.85);l.position.set(-160,320,240);l.castShadow=true;l.shadow.mapSize.set(1024,1024);Object.assign(l.shadow.camera,{left:-180,right:180,top:180,bottom:-180,far:900});l.shadow.bias=-.002;scene.add(l);
+  const fl=new THREE.Mesh(new THREE.PlaneGeometry(900,900),new THREE.ShadowMaterial({opacity:.2}));fl.rotation.x=-PI/2;fl.receiveShadow=true;fl.position.y=-112;scene.add(fl);
+  partG=new THREE.Group;scene.add(partG);const skin=new THREE.MeshStandardMaterial({color:0xfffaf0,roughness:.8});
+  for(let i=0;i<5;i++){fings[i]=new THREE.Mesh(new THREE.BufferGeometry,skin);tips[i]=new THREE.Mesh(new THREE.SphereGeometry(i==4?7.6:i?8.6:9.6,20,14),new THREE.MeshStandardMaterial({color:0x1f3bff,roughness:.45}));for(const m of[fings[i],tips[i]]){m.castShadow=true;m.receiveShadow=true;scene.add(m)}}
+  palm=new THREE.Mesh(new THREE.SphereGeometry(42,28,20),skin);wrist=new THREE.Mesh(new THREE.CylinderGeometry(25,30,120,24),skin);for(const m of[palm,wrist]){m.castShadow=true;scene.add(m)}
+  ray=new THREE.Raycaster;ready=true;build();new ResizeObserver(size).observe($('c'));size();requestAnimationFrame(tick)}
+function size(){const c=$('c'),w=c.clientWidth,h=c.clientHeight;if(!w||!h)return;ren.setPixelRatio(Math.min(2,devicePixelRatio));ren.setSize(w,h,false);cam.aspect=w/h;cam.updateProjectionMatrix()}
+let t0=0,calm=matchMedia('(prefers-reduced-motion:reduce)').matches,touched=false,ac;
+const poke=()=>{if(!touched&&!calm)demo=1.6;else if(!held)demo=1.1};
+function click(k){try{if(!ac)return;const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;o.frequency.setValueAtTime(110+110*Math.log2(1+k*2),t);o.frequency.exponentialRampToValueAtTime(70,t+.07);g.gain.setValueAtTime(.12,t);g.gain.exponentialRampToValueAtTime(.001,t+.09);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.1)}catch(e){}}
+let popped=false;
+function step(dt){const m=mech(st),on=held||demo>0;if(demo>0)demo-=dt;const was=gap;
+  if(live){const c=curls(st)[1],pen=(live.curl[1]-c)*44;gap=Math.max(0,-pen);force=clamp(pen*m.kf,0,CAP)}
+  else if(on){gap=Math.max(0,gap-dt*90);if(gap==0)force+=(10-force)*(1-Math.exp(-dt/.8))}
+  else{force*=Math.exp(-dt/.06);if(force<.05){force=0;gap=Math.min(14,gap+dt*70)}}
+  if(was>0&&gap==0&&held)click(m.kf);
+  let d=Math.min(force/m.kf,m.p.D*.3);
+  if(st.shape=='clip'){const go=d>=m.p.y;if(go&&!popped&&held)click(9);popped=go;$('now').textContent=gap>0?'Or press on the part itself':go?'Click. The catch is free.':`${force.toFixed(1)} N a finger, ${d.toFixed(1)} of ${m.p.y} mm`}
+  else $('now').textContent=gap>0?'Or press on the part itself':`${force.toFixed(1)} N a finger, each side in ${d.toFixed(d<1?2:1)} mm`;
+  for(let i=0;i<5;i++){const f=m.k[i]?gap>0?0:force*(i?1:m.n):-1;$('b'+i).style.width=clamp(f/CAP*100,0,100)+'%';$('v'+i).textContent=f<0?'not used':f>=CAP?'6 N, max':f.toFixed(1)+' N'}
+  return d}
+function tick(t){requestAnimationFrame(tick);const dt=Math.min(.05,(t-t0)/1000||0);t0=t;const d=step(dt);shown+=(d-shown)*Math.min(1,dt*30);if(Math.abs(d-shown)<.002)shown=d;bend(shown);pose(gap,shown);
+  const p=st.p[st.shape],s=Math.max(st.shape=='clip'?p.L+30:p.H,p.D*1.3,80),r=(s*1.75+190)*Math.max(1,.95/cam.aspect);cam.position.set(Math.sin(yaw)*Math.cos(pitch)*r,Math.sin(pitch)*r,Math.cos(yaw)*Math.cos(pitch)*r);cam.lookAt(0,s*.1,-12);ren.render(scene,cam)}
+const wake=()=>{touched=true;demo=0;try{ac=ac||new(window.AudioContext||webkitAudioContext);ac.resume()}catch(e){}};
+$('hold').onpointerdown=e=>{e.preventDefault();$('hold').setPointerCapture(e.pointerId);wake();held=true};
+$('hold').onpointerup=$('hold').onpointercancel=()=>held=false;
+$('hold').onkeydown=e=>{if((e.key==' '||e.key=='Enter')&&!e.repeat){e.preventDefault();wake();held=true}};$('hold').onkeyup=$('hold').onblur=()=>held=false;
+let from=null;
+$('c').onpointerdown=e=>{if(!ready)return;const b=$('c').getBoundingClientRect();ray.setFromCamera({x:(e.clientX-b.left)/b.width*2-1,y:1-(e.clientY-b.top)/b.height*2},cam);wake();$('c').setPointerCapture(e.pointerId);
+  if(ray.intersectObjects([...part,...fings,...tips]).length)held=true;else from=[e.clientX,e.clientY,yaw,pitch]};
+$('c').onpointermove=e=>{if(from){yaw=from[2]-(e.clientX-from[0])*.008;pitch=clamp(from[3]+(e.clientY-from[1])*.006,-.1,1.2)}};
+$('c').onpointerup=$('c').onpointercancel=()=>{held=false;from=null};
+
+// ---- STL, Z up, undeformed ----
+function stl(){const p=st.p[st.shape],T=[],q=(a,b,c,d)=>T.push([a,b,c],[a,c,d]);
+  const cube=(x0,y0,z0,x1,y1,z1)=>{q([x0,y0,z0],[x0,y1,z0],[x1,y1,z0],[x1,y0,z0]);q([x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]);q([x0,y0,z0],[x1,y0,z0],[x1,y0,z1],[x0,y0,z1]);q([x1,y1,z0],[x0,y1,z0],[x0,y1,z1],[x1,y1,z1]);q([x1,y0,z0],[x1,y1,z0],[x1,y1,z1],[x1,y0,z1]);q([x0,y1,z0],[x0,y0,z0],[x0,y0,z1],[x0,y1,z1])};
+  if(st.shape=='tube'){const N=128,o=p.D/2,i=o-p.t,P=(r,k,z)=>[r*Math.cos(k%N*2*PI/N),r*Math.sin(k%N*2*PI/N),z];for(let k=0;k<N;k++){const j=k+1;q(P(o,k,0),P(o,j,0),P(o,j,p.H),P(o,k,p.H));q(P(i,j,0),P(i,k,0),P(i,k,p.H),P(i,j,p.H));q(P(i,k,p.H),P(o,k,p.H),P(o,j,p.H),P(i,j,p.H));q(P(o,k,0),P(i,k,0),P(i,j,0),P(o,j,0))}}
+  else if(st.shape=='box'){const{D,L,H,t}=p,h=H-t,r=(x,y)=>[[-x,-y],[x,-y],[x,y],[-x,y]],o=r(D/2,L/2),n=r(D/2-t,L/2-t),z=(a,v)=>[...a,v];
+    for(let k=0;k<4;k++){const j=(k+1)%4;q(z(o[k],0),z(o[j],0),z(o[j],h),z(o[k],h));q(z(n[j],t),z(n[k],t),z(n[k],h),z(n[j],h));q(z(n[k],h),z(o[k],h),z(o[j],h),z(n[j],h))}
+    q(...[0,3,2,1].map(k=>z(o[k],0)));q(...[0,1,2,3].map(k=>z(n[k],t)));cube(D/2+8,-L/2,0,D*1.5+8,L/2,t)}
+  else{const{D,L,B,t,y}=p,w=D/2,a=[[-w,-t*1.5],[w,-t*1.5],[w,L-2*y],[w+y,L-2*y],[w,L],[w-t,L],[w-t,0],[-w+t,0],[-w+t,L],[-w,L],[-w-y,L-2*y],[-w,L-2*y]],f=THREE.ShapeUtils.triangulateShape(a.map(v=>new THREE.Vector2(...v)),[]);
+    for(const[i,j,k]of f){const c=(a[j][0]-a[i][0])*(a[k][1]-a[i][1])-(a[k][0]-a[i][0])*(a[j][1]-a[i][1]),o=c>0?[i,j,k]:[i,k,j];T.push(o.map(n=>[...a[n],B]),[o[0],o[2],o[1]].map(n=>[...a[n],0]))}
+    a.forEach((v,i)=>{const u=a[(i+1)%a.length];q([...v,0],[...u,0],[...u,B],[...v,B])})}
+  const b=new DataView(new ArrayBuffer(84+T.length*50));b.setUint32(80,T.length,true);let o=84;
+  for(const[a,c,d]of T){const u=c.map((v,i)=>v-a[i]),w=d.map((v,i)=>v-a[i]),n=[u[1]*w[2]-u[2]*w[1],u[2]*w[0]-u[0]*w[2],u[0]*w[1]-u[1]*w[0]],l=Math.hypot(...n)||1;for(const v of[...n.map(x=>x/l),...a,...c,...d]){b.setFloat32(o,v,true);o+=4}o+=2}
+  return b.buffer}
+let saver=null;const local=self===top;
+if(local){saver=async(f,d)=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([d]));a.download=f;a.click()};$('stl').hidden=false}
+else window.claude?.use?.('downloads').then(d=>{if(d){saver=(filename,data)=>d.save({filename,data:new Blob([data],{type:'model/stl'})});$('stl').hidden=false}}).catch(()=>{});
+$('stl').onclick=async()=>{const p=st.p[st.shape];try{await saver(`${st.shape}-${st.mat}-${p.t}mm-wall.stl`.toLowerCase(),stl())}catch(e){$('note').textContent='The file was not saved.'}};
+
+// ---- the real glove, over USB. Browsers allow this only when the page runs from your own computer ----
+let live=null;
+if(local&&navigator.serial){$('link').hidden=false;$('linkT').textContent='Plug the glove in by USB first.'}else $('linkT').textContent='To drive a real glove, open the saved copy of this page in Chrome on the computer it is plugged into.';
+$('link').onclick=async()=>{if(live){live.stop=true;return}
+  try{const port=await navigator.serial.requestPort();await port.open({baudRate:115200});const w=port.writable.getWriter(),r=port.readable.getReader(),enc=new TextEncoder,dec=new TextDecoder,me={curl:[0,0,0,0,0],stop:false};
+    const send=s=>w.write(enc.encode(s+'\n'));await new Promise(k=>setTimeout(k,1500));await send('stream 50');live=me;$('link').textContent='Disconnect';$('linkT').textContent='Glove connected. Close your hand on the part.';
+    const beat=setInterval(()=>send(glove()).catch(()=>me.stop=true),20);let buf='';
+    (async()=>{try{for(;;){const{value,done}=await r.read();if(done)break;buf+=dec.decode(value,{stream:true});const L=buf.split('\n');buf=L.pop();for(const s of L){const a=s.trim().split(/\s+/);if(a[0]=='s'&&a.length==14){const c=a.slice(2,7).map(Number);if(c.every(isFinite))me.curl=c}}}}catch(e){}me.stop=true})();
+    const end=setInterval(async()=>{if(!me.stop)return;clearInterval(end);clearInterval(beat);live=null;$('link').textContent='Connect glove';$('linkT').textContent='Glove disconnected. It is meant to let go by itself.';try{await send('stop');await send('stream 0')}catch(e){}try{await r.cancel()}catch(e){}try{w.releaseLock();r.releaseLock();await port.close()}catch(e){}},200)
+  }catch(e){live=null;$('linkT').textContent='No glove connected: '+(e.message||e)}};
+
+const start=d=>{let s=good(d)?d:null;if(!s)try{const l=JSON.parse(localStorage.getItem('squeeze-lab-1'));if(good(l))s=l}catch(e){}if(s)st=s;sliders();update();if(!ready)init();poke()};
+self.squeeze={get st(){return st},mech,solve,glove,stl,get force(){return force},get gap(){return gap},update};
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data);
+}</script>
+</body></html>

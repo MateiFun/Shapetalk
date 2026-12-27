@@ -1,0 +1,10 @@
+partdown 3
+part "Fingertip buzzer" {
+  mass 1 g
+  color "#c9ccd0"
+  bought
+  designation "Coin vibration motor, 10 x 2.7 mm, 3 V, with leads"
+  sketch coin_plan on xy { outline = circle(d: 10 mm) }
+  coin = extrude(coin_plan, 2.7 mm)
+  frame skin_side = place(origin: [0, 0, 2.7 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

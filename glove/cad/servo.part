@@ -1,0 +1,20 @@
+partdown 3
+part "Micro servo" {
+  mass 9 g
+  color "#2f6fd0"
+  bought
+  designation "SG90 9 g micro servo, with its horn and screws"
+  // rough: common SG90 sizes. Clones differ by about 0.3 mm.
+  sketch case_plan on xy { outline = rect(12.2 mm, 22.7 mm, corner: 0.8 mm) }
+  case = extrude(case_plan, 22.7 mm)
+  sketch ears_plan on xy(15.9 mm) { outline = rect(12.2 mm, 32.2 mm, corner: 1 mm) }
+  ears = extrude(ears_plan, 2.5 mm)
+  sketch gear_plan on case.top { outline = circle(d: 11.8 mm, center: [0, 5.45 mm]) + circle(d: 5 mm, center: [0, -1.2 mm]) }
+  gearbox = extrude(gear_plan, 4 mm)
+  ear_holes = hole(ears.top, at: [[0, 13.9 mm], [0, -13.9 mm]], d: 2.1 mm)
+  sketch spline_plan on gearbox.top { outline = circle(d: 4.7 mm, center: [0, 5.45 mm]) }
+  spline_stub = extrude(spline_plan, 2.1 mm)
+  color spline_stub "#f4f4f0"
+  frame foot = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame output = place(origin: [0, 5.45 mm, 27 mm], z: [0, 0, 1], x: [1, 0, 0])
+}

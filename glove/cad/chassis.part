@@ -1,0 +1,186 @@
+partdown 3
+part "Hand chassis" {
+  material "PETG"
+  color "#f1efe9"
+  made by print(walls: 3, infill: 30)
+  or made by print(process: "SLS"), material "PA12"
+
+  param floor_t = 2.4 mm in 2..4 mm "Floor thickness"
+  param axle_z = 16.5 mm in 16.5..18 mm "Spool axle height"
+  param front_y = 14 mm "Front spool row"
+  param rear_y = 38.4 mm "Rear spool row"
+
+  // The floor lies on the back of the hand and shows as a pale sole round the shell.
+  sketch floor_plan on xy {
+    outline = polygon([[-31 mm, -4.5 mm], [36 mm, -4.5 mm], [50.9 mm, 26 mm], [50.9 mm, 87 mm], [-41.9 mm, 87 mm], [-41.9 mm, 26 mm]], corner: [8 mm, 8 mm, 14 mm, 4 mm, 4 mm, 14 mm])
+  }
+  floor = extrude(floor_plan, floor_t)
+
+  // Four loops take 20 mm hook-and-loop straps: two round the palm, two round the wrist.
+  sketch loops_plan on xy {
+    palm_thumb = move(turn(rect(12.4 mm, 28 mm, center: [2.2 mm, 0], corner: 4 mm), -26.07 deg), by: [42.6 mm, 9 mm])
+    palm_little = move(turn(rect(12.4 mm, 28 mm, center: [-2.2 mm, 0], corner: 4 mm), 19.67 deg), by: [-35.8 mm, 9 mm])
+    wrist_thumb = rect(12.4 mm, 28 mm, center: [53.1 mm, 68 mm], corner: 4 mm)
+    wrist_little = rect(12.4 mm, 28 mm, center: [-44.1 mm, 68 mm], corner: 4 mm)
+    outline = palm_thumb + palm_little + wrist_thumb + wrist_little
+  }
+  loops = extrude(loops_plan, floor_t)
+  sketch lands_plan on xy(floor_t) {
+    palm_thumb = move(turn(rect(7.9 mm, 28 mm, center: [4.45 mm, 0], corner: [1 mm, 4 mm, 4 mm, 1 mm]), -26.07 deg), by: [42.6 mm, 9 mm])
+    palm_little = move(turn(rect(7.9 mm, 28 mm, center: [-4.45 mm, 0], corner: [4 mm, 1 mm, 1 mm, 4 mm]), 19.67 deg), by: [-35.8 mm, 9 mm])
+    wrist_thumb = rect(9.2 mm, 28 mm, center: [54.7 mm, 68 mm], corner: [1 mm, 4 mm, 4 mm, 1 mm])
+    wrist_little = rect(9.2 mm, 28 mm, center: [-45.7 mm, 68 mm], corner: [4 mm, 1 mm, 1 mm, 4 mm])
+    outline = palm_thumb + palm_little + wrist_thumb + wrist_little
+  }
+  lands = extrude(lands_plan, 0.8 mm)
+  sketch slots_plan on xy {
+    palm_thumb = move(turn(rect(3.2 mm, 21 mm, center: [2.6 mm, 0], corner: 1.5 mm), -26.07 deg), by: [42.6 mm, 9 mm])
+    palm_little = move(turn(rect(3.2 mm, 21 mm, center: [-2.6 mm, 0], corner: 1.5 mm), 19.67 deg), by: [-35.8 mm, 9 mm])
+    wrist_thumb = rect(3.2 mm, 21 mm, center: [53.5 mm, 68 mm], corner: 1 mm)
+    wrist_little = rect(3.2 mm, 21 mm, center: [-44.5 mm, 68 mm], corner: 1 mm)
+    outline = palm_thumb + palm_little + wrist_thumb + wrist_little
+  }
+  strap_slots = cut(slots_plan)
+
+  // Seven ribs carry the axles, wall in the servos and prop the shell when the hand hits something.
+  sketch rib_0_plan on yz(-38 mm) { outline = polygon([[27 mm, 0], [27 mm, 12 mm], [31 mm, 18 mm], [86 mm, 18 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_0 = extrude(rib_0_plan, 2.2 mm)
+  sketch rib_1_plan on yz(-26.2 mm) { outline = polygon([[-2 mm, 0], [-2 mm, 8 mm], [5 mm, 26 mm], [23.4 mm, 26 mm], [24.9 mm, 34.2 mm], [28 mm, 34.2 mm], [29.1 mm, 26 mm], [47.8 mm, 26 mm], [49.2 mm, 34.4 mm], [53.4 mm, 34.4 mm], [57 mm, 24.5 mm], [80 mm, 24.5 mm], [82 mm, 34.4 mm], [86 mm, 34.4 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_1 = extrude(rib_1_plan, 2.2 mm)
+  sketch rib_2_plan on yz(-12 mm) { outline = polygon([[-2 mm, 0], [-2 mm, 8 mm], [5 mm, 26 mm], [23.4 mm, 26 mm], [24.9 mm, 34.2 mm], [28 mm, 34.2 mm], [29.1 mm, 26 mm], [47.8 mm, 26 mm], [49.2 mm, 34.4 mm], [53.4 mm, 34.4 mm], [57 mm, 24.5 mm], [80 mm, 24.5 mm], [82 mm, 34.4 mm], [86 mm, 34.4 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_2 = extrude(rib_2_plan, 2.2 mm)
+  sketch rib_3_plan on yz(2.2 mm) { outline = polygon([[-2 mm, 0], [-2 mm, 8 mm], [5 mm, 26 mm], [23.4 mm, 26 mm], [24.9 mm, 34.2 mm], [28 mm, 34.2 mm], [29.1 mm, 26 mm], [47.8 mm, 26 mm], [49.2 mm, 34.4 mm], [53.4 mm, 34.4 mm], [57 mm, 24.5 mm], [80 mm, 24.5 mm], [82 mm, 34.4 mm], [86 mm, 34.4 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_3 = extrude(rib_3_plan, 2.2 mm)
+  sketch rib_4_plan on yz(16.4 mm) { outline = polygon([[-2 mm, 0], [-2 mm, 8 mm], [5 mm, 26 mm], [23.4 mm, 26 mm], [24.9 mm, 34.2 mm], [28 mm, 34.2 mm], [29.1 mm, 26 mm], [47.8 mm, 26 mm], [49.2 mm, 34.4 mm], [53.4 mm, 34.4 mm], [57 mm, 24.5 mm], [80 mm, 24.5 mm], [82 mm, 34.4 mm], [86 mm, 34.4 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_4 = extrude(rib_4_plan, 2.2 mm)
+  sketch rib_5_plan on yz(30.6 mm) { outline = polygon([[-2 mm, 0], [-2 mm, 8 mm], [5 mm, 26 mm], [23.4 mm, 26 mm], [24.9 mm, 34.2 mm], [28 mm, 34.2 mm], [29.1 mm, 26 mm], [47.8 mm, 26 mm], [49.2 mm, 34.4 mm], [53.4 mm, 34.4 mm], [57 mm, 24.5 mm], [80 mm, 24.5 mm], [82 mm, 34.4 mm], [86 mm, 34.4 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_5 = extrude(rib_5_plan, 2.2 mm)
+  sketch rib_6_plan on yz(44.8 mm) { outline = polygon([[33 mm, 0], [33 mm, 8 mm], [29.5 mm, 14 mm], [29.5 mm, 26 mm], [50 mm, 26 mm], [54 mm, 24.5 mm], [86 mm, 24.5 mm], [86 mm, 0]], corner: 0.8 mm) }
+  rib_6 = extrude(rib_6_plan, 2.2 mm)
+
+  // Low lip at the knuckles: each finger line leaves through a flared eye.
+  sketch lip_plan on xy { outline = rect(61.2 mm, 2.6 mm, center: [3.4 mm, -0.7 mm], corner: 1 mm) }
+  lip = extrude(lip_plan, 9 mm)
+
+  // Two walls hold the servo ears, tie the ribs together and take the brake cord knots.
+  sketch ledge_plan on xy { front_wall = rect(83 mm, 4 mm, center: [4.5 mm, 56.2 mm])
+    rear_wall = rect(83 mm, 4 mm, center: [4.5 mm, 84 mm]) }
+  ledges = extrude(ledge_plan, 18.3 mm)
+
+  // Each servo drops in from above; its ears land on the walls.
+  sketch pocket_plan on xy(40 mm) { pocket = repeat(rect(12.6 mm, 23.8 mm), at: [[-18 mm, 70.1 mm], [-3.8000000000000007 mm, 70.1 mm], [10.4 mm, 70.1 mm], [24.6 mm, 70.1 mm], [38.8 mm, 70.1 mm]]) }
+  servo_pockets = cut(pocket_plan, depth: 40 mm - floor_t)
+  sketch ear_plan on xy(40 mm) { ear = repeat(rect(12.6 mm, 32.8 mm), at: [[-18 mm, 70.1 mm], [-3.8000000000000007 mm, 70.1 mm], [10.4 mm, 70.1 mm], [24.6 mm, 70.1 mm], [38.8 mm, 70.1 mm]]) }
+  ear_room = cut(ear_plan, depth: 21.7 mm)
+  // Open space behind the little finger sensor is the wire trough, so its cross walls stay low.
+  sketch trough_plan on xy(40 mm) { trough = rect(9.4 mm, 40 mm, center: [-31 mm, 70 mm]) }
+  wire_trough = cut(trough_plan, depth: 25 mm)
+
+  // Curved blocks that the spool nose meets at both ends of its travel.
+  sketch stop_little_plan on yz(-24.3 mm) { outline = path([rear_y - 7.5 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y - 7.5 mm, axle_z - 11.465 mm], through: [rear_y, axle_z - 13.7 mm])) }
+  stop_little = extrude(stop_little_plan, 1.6 mm)
+  sketch heel_little_plan on yz(-24.3 mm) { outline = path([rear_y + 2 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y + 2 mm, axle_z - 13.553 mm], radius: 13.7 mm, way: cw)) }
+  heel_little = extrude(heel_little_plan, 3.3 mm)
+  sketch stop_middle_plan on yz(4.1 mm) { outline = path([rear_y - 7.5 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y - 7.5 mm, axle_z - 11.465 mm], through: [rear_y, axle_z - 13.7 mm])) }
+  stop_middle = extrude(stop_middle_plan, 1.6 mm)
+  sketch heel_middle_plan on yz(4.1 mm) { outline = path([rear_y + 2 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y + 2 mm, axle_z - 13.553 mm], radius: 13.7 mm, way: cw)) }
+  heel_middle = extrude(heel_middle_plan, 3.3 mm)
+  sketch stop_thumb_plan on yz(32.5 mm) { outline = path([rear_y - 7.5 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y - 7.5 mm, axle_z - 11.465 mm], through: [rear_y, axle_z - 13.7 mm])) }
+  stop_thumb = extrude(stop_thumb_plan, 1.6 mm)
+  sketch heel_thumb_plan on yz(32.5 mm) { outline = path([rear_y + 2 mm, 1 mm], line([rear_y + 7.5 mm, 1 mm]), line([rear_y + 7.5 mm, axle_z - 11.465 mm]), arc([rear_y + 2 mm, axle_z - 13.553 mm], radius: 13.7 mm, way: cw)) }
+  heel_thumb = extrude(heel_thumb_plan, 3.3 mm)
+  sketch stop_ring_plan on yz(-10.1 mm) { outline = path([front_y - 7.5 mm, 1 mm], line([front_y + 7.5 mm, 1 mm]), line([front_y + 7.5 mm, axle_z - 11.465 mm]), arc([front_y - 7.5 mm, axle_z - 11.465 mm], through: [front_y, axle_z - 13.7 mm])) }
+  stop_ring = extrude(stop_ring_plan, 1.6 mm)
+  sketch heel_ring_plan on yz(-10.1 mm) { outline = path([front_y + 2 mm, 1 mm], line([front_y + 7.5 mm, 1 mm]), line([front_y + 7.5 mm, axle_z - 11.465 mm]), arc([front_y + 2 mm, axle_z - 13.553 mm], radius: 13.7 mm, way: cw)) }
+  heel_ring = extrude(heel_ring_plan, 3.3 mm)
+  sketch stop_index_plan on yz(18.3 mm) { outline = path([front_y - 7.5 mm, 1 mm], line([front_y + 7.5 mm, 1 mm]), line([front_y + 7.5 mm, axle_z - 11.465 mm]), arc([front_y - 7.5 mm, axle_z - 11.465 mm], through: [front_y, axle_z - 13.7 mm])) }
+  stop_index = extrude(stop_index_plan, 1.6 mm)
+  sketch heel_index_plan on yz(18.3 mm) { outline = path([front_y + 2 mm, 1 mm], line([front_y + 7.5 mm, 1 mm]), line([front_y + 7.5 mm, axle_z - 11.465 mm]), arc([front_y + 2 mm, axle_z - 13.553 mm], radius: 13.7 mm, way: cw)) }
+  heel_index = extrude(heel_index_plan, 3.3 mm)
+
+  // Ridges behind each sensor keep it from sliding back off its spool.
+  sketch ridge_2a_plan on xz(-(front_y + -5.1 mm)) { outline = polygon([[-24.4 mm, 5.5 mm], [-21.6 mm, 8.3 mm], [-21.6 mm, 15.3 mm], [-24.4 mm, 15.3 mm]]) }
+  ridge_2a = extrude(ridge_2a_plan, 3 mm)
+  sketch ridge_2b_plan on xz(-(front_y + 8.1 mm)) { outline = polygon([[-24.4 mm, 5.5 mm], [-21.6 mm, 8.3 mm], [-21.6 mm, 15.3 mm], [-24.4 mm, 15.3 mm]]) }
+  ridge_2b = extrude(ridge_2b_plan, 3 mm)
+  sketch ridge_4a_plan on xz(-(front_y + -5.1 mm)) { outline = polygon([[4.0 mm, 5.5 mm], [6.8 mm, 8.3 mm], [6.8 mm, 15.3 mm], [4.0 mm, 15.3 mm]]) }
+  ridge_4a = extrude(ridge_4a_plan, 3 mm)
+  sketch ridge_4b_plan on xz(-(front_y + 8.1 mm)) { outline = polygon([[4.0 mm, 5.5 mm], [6.8 mm, 8.3 mm], [6.8 mm, 15.3 mm], [4.0 mm, 15.3 mm]]) }
+  ridge_4b = extrude(ridge_4b_plan, 3 mm)
+  sketch ridge_3a_plan on xz(-(rear_y + -5.1 mm)) { outline = polygon([[-10.2 mm, 5.5 mm], [-7.4 mm, 8.3 mm], [-7.4 mm, 15.3 mm], [-10.2 mm, 15.3 mm]]) }
+  ridge_3a = extrude(ridge_3a_plan, 3 mm)
+  sketch ridge_3b_plan on xz(-(rear_y + 8.1 mm)) { outline = polygon([[-10.2 mm, 5.5 mm], [-7.4 mm, 8.3 mm], [-7.4 mm, 15.3 mm], [-10.2 mm, 15.3 mm]]) }
+  ridge_3b = extrude(ridge_3b_plan, 3 mm)
+  sketch ridge_5a_plan on xz(-(rear_y + -5.1 mm)) { outline = polygon([[18.2 mm, 5.5 mm], [21.0 mm, 8.3 mm], [21.0 mm, 15.3 mm], [18.2 mm, 15.3 mm]]) }
+  ridge_5a = extrude(ridge_5a_plan, 3 mm)
+  sketch ridge_5b_plan on xz(-(rear_y + 8.1 mm)) { outline = polygon([[18.2 mm, 5.5 mm], [21.0 mm, 8.3 mm], [21.0 mm, 15.3 mm], [18.2 mm, 15.3 mm]]) }
+  ridge_5b = extrude(ridge_5b_plan, 3 mm)
+
+  // Blocks that anchor the tight end of the two front brake cords.
+  sketch cord_plan on xy { block = repeat(rect(9 mm, 6.5 mm), at: [[-5.6 mm, 31.75 mm], [22.8 mm, 31.75 mm]]) }
+  cord_blocks = extrude(cord_plan, 8 mm)
+
+  // Smooth post that turns the thumb line outward. A slip of PTFE tape on it cuts the drag.
+  sketch post_plan on xz(-25.5 mm) { half = polygon([[42.5 mm, 1 mm], [47.7 mm, 1 mm], [47.7 mm, 2.4 mm], [46 mm, 3.8 mm], [46 mm, 4.9 mm], [47.3 mm, 6.2 mm], [47.3 mm, 6.8 mm], [42.5 mm, 6.8 mm]]) }
+  thumb_post = revolve(post_plan, axis: y, at: 42.5 mm)
+
+  // why: plain slots, open at the top, so a spool and its sensor drop in as one piece and the line pulls against solid rib. The rewind elastic holds them down.
+  let bush_slot = formula(y, is: circle(d: 7.3 mm, center: [y, axle_z]) + polygon([[y - 3.65 mm, axle_z], [y + 3.65 mm, axle_z], [y + 3.65 mm, axle_z + 7.5 mm], [y + 5.4 mm, axle_z + 9.7 mm], [y - 5.4 mm, axle_z + 9.7 mm], [y - 3.65 mm, axle_z + 7.5 mm]]))
+  let journal_slot = formula(y, is: circle(d: 9.6 mm, center: [y, axle_z]) + polygon([[y - 4.8 mm, axle_z], [y + 4.8 mm, axle_z], [y + 4.8 mm, axle_z + 7.5 mm], [y + 6.5 mm, axle_z + 9.7 mm], [y - 6.5 mm, axle_z + 9.7 mm], [y - 4.8 mm, axle_z + 7.5 mm]]))
+  sketch axles_1_plan on yz(-23.95 mm) { bush_rear = bush_slot(rear_y) }
+  axles_1 = cut(axles_1_plan, depth: 2.3 mm)
+  sketch axles_2_plan on yz(-9.75 mm) { bush_front = bush_slot(front_y)
+    journal_rear = journal_slot(rear_y) }
+  axles_2 = cut(axles_2_plan, depth: 2.3 mm)
+  sketch axles_3_plan on yz(4.45 mm) { bush_rear = bush_slot(rear_y)
+    journal_front = journal_slot(front_y) }
+  axles_3 = cut(axles_3_plan, depth: 2.3 mm)
+  sketch axles_4_plan on yz(18.65 mm) { bush_front = bush_slot(front_y)
+    journal_rear = journal_slot(rear_y) }
+  axles_4 = cut(axles_4_plan, depth: 2.3 mm)
+  sketch axles_5_plan on yz(32.85 mm) { bush_rear = bush_slot(rear_y)
+    journal_front = journal_slot(front_y) }
+  axles_5 = cut(axles_5_plan, depth: 2.3 mm)
+  sketch axles_6_plan on yz(47.05 mm) { journal_rear = journal_slot(rear_y) }
+  axles_6 = cut(axles_6_plan, depth: 2.3 mm)
+
+  line_eyes = hole(lip.front, at: [[-22.1 mm, 4.5 mm], [-7.9 mm, 4.5 mm], [6.3 mm, 4.5 mm], [20.5 mm, 4.5 mm]], d: 2.4 mm, depth: 5 mm, countersink_d: 4 mm)
+  // Brake cord eyes: the knot hides in the wide end.
+  sketch eye_rear_plan on xz(-54.1 mm) { eye = repeat(circle(d: 1.8 mm), at: [[-18.4 mm, axle_z - 11.1 mm], [10.0 mm, axle_z - 11.1 mm], [38.4 mm, axle_z - 11.1 mm]]) }
+  cord_eyes_rear = cut(eye_rear_plan, depth: 4.3 mm)
+  sketch knot_plan on xz(-56.2 mm) { knot = repeat(circle(d: 4.6 mm), at: [[-18.4 mm, axle_z - 11.1 mm], [10.0 mm, axle_z - 11.1 mm], [38.4 mm, axle_z - 11.1 mm]]) }
+  knot_rooms = cut(knot_plan, depth: 2.1 mm)
+  sketch eye_front_plan on xz(-28.4 mm) { eye = repeat(circle(d: 1.8 mm), at: [[-4.2 mm, axle_z - 11.1 mm], [24.2 mm, axle_z - 11.1 mm]]) }
+  cord_eyes_front = cut(eye_front_plan, depth: 6.7 mm)
+  // Channels take the rewind elastics under the servos to a pinch slit at the wrist, where they are pulled tight.
+  sketch channel_plan on xy(4.4 mm) { channel = repeat(rect(2.6 mm, 38 mm), at: [[-13.6 mm, 70.5 mm], [0.6 mm, 70.5 mm], [14.8 mm, 70.5 mm], [29.0 mm, 70.5 mm], [43.2 mm, 70.5 mm]]) }
+  elastic_channels = cut(channel_plan, depth: 3.7 mm)
+  sketch pinch_plan on xz(-81.8 mm) { slit = repeat(rect(0.9 mm, 8 mm), at: [[-13.6 mm, 7 mm], [0.6 mm, 7 mm], [14.8 mm, 7 mm], [29.0 mm, 7 mm], [43.2 mm, 7 mm]])
+    lead = repeat(rect(6.6 mm, 6.8 mm, corner: [0, 0, 1.5 mm, 1.5 mm]), at: [[-18.9 mm, 5.8 mm], [-4.7 mm, 5.8 mm], [9.5 mm, 5.8 mm], [23.7 mm, 5.8 mm], [37.9 mm, 5.8 mm]]) }
+  rear_openings = cut(pinch_plan, depth: 6.4 mm)
+  frame ear_tops = place(origin: [0, 0, 18.3 mm], z: [0, 0, 1], x: [1, 0, 0])
+  // Small fillets where the outer ribs meet the sole take the pull of the shell screws.
+  foot_thumb = fillet(edges(near: [47 mm, 62 mm, floor_t]), 1 mm)
+  foot_little = fillet(edges(near: [-38 mm, 62 mm, floor_t]), 1 mm)
+  ear_screws = hole(ear_tops, at: [[-18.0 mm, 84 mm], [-3.8 mm, 84 mm], [10.4 mm, 84 mm], [24.6 mm, 84 mm], [38.8 mm, 84 mm]], d: 1.6 mm, depth: 8 mm)
+  shell_screws_thumb = hole(rib_6.right, at: [[56.2 mm, 12 mm], [84 mm, 13.5 mm]], d: 1.6 mm, depth: 7 mm)
+  shell_screws_little = hole(rib_0.left, at: [[-56.2 mm, 12 mm], [-84 mm, 12 mm]], d: 1.6 mm, depth: 7 mm)
+
+  frame unit_little = place(origin: [-24 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame sensor_little = place(origin: [-26.2 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame unit_middle = place(origin: [4.4 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame sensor_middle = place(origin: [2.2 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame unit_thumb = place(origin: [32.8 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame sensor_thumb = place(origin: [30.6 mm, rear_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame unit_ring = place(origin: [-9.8 mm, front_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame sensor_ring = place(origin: [-12.0 mm, front_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame unit_index = place(origin: [18.6 mm, front_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame sensor_index = place(origin: [16.4 mm, front_y, axle_z], z: [1, 0, 0], x: [0, 1, 0])
+  frame servo_little = place(origin: [-18.0 mm, 70.1 mm, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_ring = place(origin: [-3.8 mm, 70.1 mm, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_middle = place(origin: [10.4 mm, 70.1 mm, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_index = place(origin: [24.6 mm, 70.1 mm, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame servo_thumb = place(origin: [38.8 mm, 70.1 mm, floor_t], z: [0, 0, 1], x: [1, 0, 0])
+  frame base = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(floor.bottom, at: [0, 0])
+}

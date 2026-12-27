@@ -1,0 +1,25 @@
+partdown 3
+part "Gloved finger section" {
+  material "Hand in fabric" (density: 1050 kg/m3)
+  color "#c7d0d8"
+  bought
+  designation ""
+  // rough: a stand-in for the hand inside the glove, from average proportions for a 178 mm hand.
+  param length = 40 mm in 10..60 mm "Joint to joint"
+  param r0 = 9.4 mm in 5..14 mm "Radius at the near joint"
+  param r1 = 8.4 mm in 5..14 mm "Radius at the far joint"
+  param ring_at: ratio = 0.58 in 0.3..0.7 "Ring place along the section"
+  let rs = r1 + 0.35 mm
+
+  sketch side_plan on xy { half = path([0, r0], arc([r0, 0], center: [0, 0], way: cw), line([r1, -length]), line([0, -length])) }
+  body = revolve(side_plan, axis: y)
+  // Room for the next section to bend.
+  sketch socket_plan on xy { half = path([0, -length + rs], arc([0, -length - rs], through: [rs, -length])) }
+  socket = cut(socket_plan, axis: y)
+  sketch crease_plan on xy { outline = rect(40 mm, rs + 2 mm, center: [0, -length + rs / 2 - 1 mm]) }
+  crease = cut(crease_plan, depth: 30 mm)
+
+  frame near = place(origin: [0, 0, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame far = place(origin: [0, -length, 0], z: [1, 0, 0], x: [0, 1, 0])
+  frame ring_seat = place(origin: [0, -length * ring_at, 0], z: [0, -1, 0], x: [1, 0, 0])
+}

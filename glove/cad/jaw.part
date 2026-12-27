@@ -1,0 +1,73 @@
+partdown 3
+part "Fingertip jaw" {
+  material "PETG"
+  color "#19a7a0"
+  made by print(walls: 3, infill: 100)
+  or made by print(process: "SLS"), material "PA12"
+  param tip_r = 7.1 mm in 6.6..7.8 mm "Gloved fingertip radius"
+  param gap = 1.5 mm in 1..2.5 mm "Gap under the finger at rest"
+  let r = tip_r + 0.35 mm
+  let hinge_y = 12.5 mm
+  let hinge_z = 1.7 mm
+  let pad_z = -tip_r - gap
+  let x0 = r + 3.15 mm
+  let side = 1.9 mm
+
+  // The pad, dished to fit round the finger. Its front corners stay back, so skin has room when it shuts.
+  sketch pad_plan on xy(pad_z - 2.4 mm) { outline = polygon([[-x0 - side, 7.5 mm], [-x0 - side, 1 mm], [-4 mm, -5.5 mm], [4 mm, -5.5 mm], [x0 + side, 1 mm], [x0 + side, 7.5 mm]], corner: [0, 2 mm, 3 mm, 3 mm, 2 mm, 0]) }
+  pad = extrude(pad_plan, 4.4 mm)
+  sketch dish_plan on xz { dish = circle(r: 10 mm, center: [0, pad_z + 10 mm]) }
+  dish = cut(dish_plan)
+  // The back of the pad leans forward, clear of the strap.
+  sketch pad_lean_plan on yz { wedge = polygon([[9.2 mm, -1.9 mm], [3.4 mm, -11.94 mm], [12 mm, -11.94 mm], [12 mm, -1.9 mm]]) }
+  pad_lean = cut(pad_lean_plan)
+  // Nothing sharp near the skin or the next finger.
+  dish_soft = fillet(edges(dish.walls, pad.sides + pad_lean.walls), 0.6 mm)
+  under_soft = fillet(edges(pad.start, pad.sides + pad_lean.walls), 1.2 mm)
+  // The bridge passes over the finger, behind the shell. Its shoulders reach forward, because the line's pull bends it there.
+  sketch bridge_plan on xz(-5.6 mm) {
+    over = polygon([[-x0 - side, hinge_z], [-x0 - side, 5.4 mm], [-x0 + 0.2 mm, 8.7 mm], [-6 mm, 11.7 mm], [6 mm, 11.7 mm], [x0 - 0.2 mm, 8.7 mm], [x0 + side, 5.4 mm], [x0 + side, hinge_z]])
+    under = polygon([[-x0, 0], [-x0, 4.6 mm], [-8.6 mm, 6.9 mm], [-5.6 mm, 9 mm], [5.6 mm, 9 mm], [8.6 mm, 6.9 mm], [x0, 4.6 mm], [x0, 0]], corner: [0, 1 mm, 0.6 mm, 0.5 mm, 0.5 mm, 0.6 mm, 1 mm, 0])
+    outline = over - under
+  }
+  bridge = extrude(bridge_plan, 10.1 mm, down: true)
+  sketch bridge_front_plan on xy(30 mm) { front = polygon([[-20 mm, 0], [20 mm, 0], [20 mm, 5.6 mm], [7.8 mm, 5.6 mm], [4.8 mm, 9.2 mm], [-4.8 mm, 9.2 mm], [-7.8 mm, 5.6 mm], [-20 mm, 5.6 mm]], corner: [0, 0, 0, 0, 0.8 mm, 0.8 mm, 0, 0]) }
+  bridge_front = cut(bridge_front_plan, depth: 28 mm)
+  // Each side runs from the hinge down to the pad, with a post that stops the jaw closing too far.
+  sketch side_plan on yz(x0) {
+    ear = circle(r: 3.6 mm, center: [hinge_y, hinge_z])
+    arm = polygon([[9 mm, 5.4 mm], [5.6 mm, 5.4 mm], [5.4 mm, 0.4 mm], [3.4 mm, -1.1 mm], [2 mm, -1.45 mm], [-0.8 mm, -1.45 mm], [-1 mm, -4.2 mm], [1.6 mm, pad_z - 0.6 mm], [4.9 mm, pad_z - 0.6 mm], [9.2 mm, -1.9 mm], [12 mm, -0.6 mm]], corner: [0, 0, 2 mm, 1 mm, 0.4 mm, 0.8 mm, 1 mm, 0.5 mm, 0.5 mm, 1 mm, 0])
+    outline = ear + arm
+  }
+  side_a = extrude(side_plan, side)
+  // The posts' inner halves reach under the shell's ledges.
+  sketch post_plan on yz(x0 - 1.7 mm) { post = polygon([[-0.8 mm, -1.45 mm], [2 mm, -1.45 mm], [4.4 mm, -7 mm], [1.4 mm, -7 mm], [-1 mm, -4.2 mm]], corner: [0.4 mm, 0.4 mm, 0, 0, 1 mm]) }
+  post_a = extrude(post_plan, 2.2 mm)
+  post_b = mirror(post_a, across: yz)
+  side_b = mirror(side_a, across: yz)
+  // why: the slots open downward, because the line's pull and the pad's push both drive the pins the other way.
+  sketch slot_plan on yz { slot = polygon([[hinge_y - 2.2 mm, hinge_z], [hinge_y - 2.2 mm, hinge_z - 1.6 mm], [hinge_y - 3 mm, hinge_z - 4.4 mm], [hinge_y + 3 mm, hinge_z - 4.4 mm], [hinge_y + 2.2 mm, hinge_z - 1.6 mm], [hinge_y + 2.2 mm, hinge_z]]) + circle(d: 4.4 mm, center: [hinge_y, hinge_z]) }
+  pin_slots = cut(slot_plan)
+  // Eased, to clear the rounded roots of the pins.
+  slot_ease = chamfer(edges(side_a.start, pin_slots.walls) + edges(side_b.start, pin_slots.walls), 0.35 mm)
+  // why: the line's loop hooks in here from the front, so with no power it still flicks off by hand.
+  sketch hook_plan on yz { outline = polygon([[15.7 mm, 10 mm], [15.7 mm, 12.8 mm], [14.3 mm, 14.3 mm], [10.9 mm, 14.3 mm], [10.9 mm, 13.1 mm], [12.8 mm, 12.9 mm], [12.8 mm, 10 mm]], corner: [0, 0.8 mm, 1 mm, 0.5 mm, 0.5 mm, 0.7 mm, 0]) }
+  hook = extrude(hook_plan, 8.4 mm, both: true)
+  // Its sides slope, so it prints without support.
+  sketch hook_side_plan on xz { wedge = polygon([[4.2 mm, 11.7 mm], [2.4 mm, 14.7 mm], [5.2 mm, 14.7 mm], [5.2 mm, 11.7 mm]]) }
+  hook_side = cut(hook_side_plan)
+  other_hook_side = mirror(hook_side, across: yz)
+  // The hold-off elastics hook over these pegs and pull the pad clear of the skin.
+  sketch peg_plan on xz(-15.7 mm) {
+    neck = rect(4 mm, 1.6 mm, center: [7.4 mm, 11.5 mm])
+    head = rect(x0 + side - 8.7 mm, 2.8 mm, center: [(x0 + side + 8.7 mm) / 2, 11.5 mm])
+    outline = neck + head
+  }
+  peg = extrude(peg_plan, 2.6 mm)
+  other_peg = mirror(peg, across: yz)
+
+  frame hinge = place(origin: [0, hinge_y, hinge_z], z: [-1, 0, 0], x: [0, 0, 1])
+  frame line_seat = place(origin: [0, 12.8 mm, 11.6 mm], z: [0, 0, 1], x: [1, 0, 0])
+  // why: on its side, so no arm, ear or hook can split along the layers.
+  frame print_bed = place(side_a.end, at: [0, 0])
+}

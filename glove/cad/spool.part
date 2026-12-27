@@ -1,0 +1,41 @@
+partdown 3
+part "Brake spool" {
+  material "PETG"
+  color "#19a7a0"
+  made by print(walls: 3, infill: 40, layer: 0.16 mm)
+  or made by print(process: "SLS"), material "PA12"
+
+  param line_r = 12 mm in 10..14 mm "Finger line winding radius"
+  param drum_r = 10.5 mm in 8..11 mm "Brake drum radius"
+  param hub_r = 6 mm in 5..8 mm "Rewind elastic hub radius"
+  param bore_d = 5.9 mm in 5.6..6.4 mm "Bore for the 6 mm sensor shaft"
+  param nose_a = 231 deg in 200..260 deg "End stop nose position"
+
+  // One turned profile: flange, line groove, brake drum, elastic hub, then the journal that runs in the chassis rib.
+  sketch half_section on xz {
+    half = polygon([[8.2 mm, 0.5 mm], [line_r + 1.3 mm, 0.5 mm], [line_r + 1.3 mm, 1.5 mm], [line_r, 1.5 mm], [line_r, 2.1 mm], [line_r + 1.3 mm, 3.4 mm], [line_r + 1.3 mm, 3.8 mm], [drum_r, 3.8 mm], [drum_r, 7.4 mm], [drum_r + 1.6 mm, 9 mm], [drum_r + 1.6 mm, 9.3 mm], [hub_r, 9.3 mm], [hub_r, 11.5 mm], [4.6 mm, 11.5 mm], [4.6 mm, 14 mm], [bore_d / 2, 14 mm], [bore_d / 2, 7 mm], [4.2 mm, 7 mm], [8.2 mm, 3 mm]])
+  }
+  body = revolve(half_section, axis: y)
+
+  // why: the nose meets a block on the chassis floor at both ends of travel, so a hard pull never reaches the sensor's weak internal stop.
+  sketch nose_plan on xy(0.5 mm) {
+    bar = polygon([[line_r, -2.2 mm], [line_r + 2.2 mm, -1.5 mm], [line_r + 3 mm, -0.9 mm], [line_r + 3 mm, 0.9 mm], [line_r + 2.2 mm, 1.5 mm], [line_r, 2.2 mm]])
+    outline = turn(bar, nose_a)
+  }
+  nose = extrude(nose_plan, 1 mm)
+
+  // The finger line goes in here and is knotted inside the hollow.
+  frame line_side = place(origin: [line_r * cos(215 deg), line_r * sin(215 deg), 1.9 mm], z: [cos(215 deg), sin(215 deg), 0])
+  line_hole = hole(line_side, at: [0, 0], d: 1.2 mm, depth: 5 mm)
+
+  // The rewind elastic goes in here and is knotted inside the hollow.
+  sketch elastic_plan on xy(9.3 mm) { eye = circle(d: 2.2 mm, center: [7.6 mm * cos(260 deg), 7.6 mm * sin(260 deg)]) }
+  elastic_hole = cut(elastic_plan, depth: 7 mm)
+
+  // why: the slot lets the hub spread and grip the knurled shaft whichever way the printer is off.
+  sketch grip_plan on xy(14 mm) { slit = rect(0.8 mm, 14 mm) }
+  grip_slit = cut(grip_plan, depth: 4.4 mm)
+
+  frame axle = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.bottom, at: [0, 0])
+}

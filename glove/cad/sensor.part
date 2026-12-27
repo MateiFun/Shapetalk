@@ -1,0 +1,28 @@
+partdown 3
+part "Position sensor" {
+  mass 7 g
+  color "#5b86b8"
+  bought
+  designation "WH148 potentiometer, B10K linear, 6 mm knurled shaft, 15 mm long, with washer and nut"
+  // rough: typical WH148 sizes. Makers differ by up to 0.5 mm.
+  sketch can_plan on xy { outline = circle(d: 16.6 mm) }
+  can = extrude(can_plan, 8.8 mm, down: true)
+  sketch bush_plan on can.top { outline = circle(d: 7 mm) }
+  bush = extrude(bush_plan, 5 mm)
+  sketch shaft_plan on bush.top { outline = circle(d: 5.9 mm) }
+  shaft = extrude(shaft_plan, 10 mm)
+  shaft_tip = chamfer(edges(shaft.end), 0.6 mm)
+  sketch lugs_plan on xy(-1.5 mm) { lug = repeat(rect(1.8 mm, 7 mm, center: [0, 9.9 mm]), at: [[-5 mm, 0], [0, 0], [5 mm, 0]]) }
+  lugs = extrude(lugs_plan, 0.6 mm, down: true)
+  // The sensor's own washer and nut pinch the chassis rib, which stops the body turning.
+  sketch washer_plan on xy(2.25 mm) { outline = circle(d: 11.6 mm) }
+  washer = extrude(washer_plan, 0.5 mm)
+  sketch nut_plan on washer.top { outline = ngon(6, across: 10 mm) }
+  nut = extrude(nut_plan, 2 mm)
+  color washer "#c9ccd0"
+  color nut "#c9ccd0"
+  color lugs "#d9d9d9"
+  color bush "#c9ccd0"
+  color shaft "#c9ccd0"
+  frame face = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

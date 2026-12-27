@@ -1,0 +1,38 @@
+partdown 3
+part "Forearm box lid" {
+  material "PETG"
+  color "#ff6b4a"
+  made by print(walls: 3, infill: 20)
+  param wide = 62 mm "Width"
+  param long = 82 mm "Length"
+  param high = 11 mm "Height of the lid"
+  param wall = 1.8 mm in 1.6..3 mm "Wall"
+
+  sketch outer_plan on xy { outline = rect(wide, long, corner: 14 mm) }
+  body = extrude(outer_plan, high)
+  brow = chamfer(edges(body.top, body.sides), 5 mm)
+  hollow = shell(open: body.bottom, wall: wall)
+  // Lip that drops inside the base.
+  sketch lip_plan on xy(1 mm) { outline = rect(wide - 2 * wall - 0.5 mm, long - 2 * wall - 0.5 mm, corner: 11.95 mm) - rect(wide - 2 * wall - 3.3 mm, long - 2 * wall - 3.3 mm, corner: 10.5 mm) }
+  lip = extrude(lip_plan, 2.8 mm, down: true)
+  sketch link_plan on xy(0.6 mm) { outline = rect(wide - 1 mm, long - 1 mm, corner: 13.5 mm) - rect(wide - 2 * wall - 3.3 mm, long - 2 * wall - 3.3 mm, corner: 10.5 mm) }
+  link = extrude(link_plan, 1.4 mm)
+  // Two hooks at the front, one screw tab at the back.
+  sketch hook_plan on yz(11.2 mm) { outline = polygon([[-long / 2 + wall + 0.25 mm, 1 mm], [-long / 2 + wall + 0.25 mm, -2.9 mm], [-long / 2 + 0.6 mm, -3.9 mm], [-long / 2 + 0.6 mm, -4.4 mm], [-long / 2 + wall + 0.25 mm, -5.6 mm], [-long / 2 + wall + 2 mm, -5.6 mm], [-long / 2 + wall + 2 mm, 1 mm]]) }
+  hook_right = extrude(hook_plan, 5 mm)
+  hook_left = mirror(hook_right, across: yz)
+  sketch tab_plan on yz(9.1 mm) { outline = polygon([[long / 2 - wall - 0.25 mm, 2 mm], [long / 2 - wall + 0.4 mm, 2 mm], [long / 2 - wall + 0.4 mm, 6.2 mm], [long / 2 - wall - 6.25 mm, 0], [long / 2 - wall - 6.25 mm, -5.9 mm], [long / 2 - wall - 0.25 mm, -5.9 mm]]) }
+  tab = extrude(tab_plan, 7.4 mm)
+  frame back_face = place(origin: [0, long / 2, 0], z: [0, 1, 0], x: [-1, 0, 0])
+  screw_pilot = hole(back_face, at: [-12.8 mm, -4 mm], d: 1.6 mm, depth: 7.5 mm)
+  // Openings line up with those in the base.
+  sketch usb_plan on xz(-34 mm) { opening = rect(14 mm, 16 mm, center: [0, 0]) }
+  usb_opening = cut(usb_plan, depth: 14 mm)
+  sketch lead_plan on xz(50 mm) { opening = rect(20 mm, 10 mm, center: [0, -2 mm]) }
+  lead_opening = cut(lead_plan, depth: 14 mm)
+  // Five slots echo the glove and let warm air out.
+  sketch vents_plan on body.top { vent = repeat(slot(from: [0, -9 mm], to: [0, 9 mm], width: 3 mm), at: [[-14 mm, 0], [-7 mm, 4 mm], [0, 6 mm], [7 mm, 4 mm], [14 mm, 0]]) }
+  vents = cut(vents_plan, depth: 3 mm)
+  frame seat = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+  frame print_bed = place(body.top, at: [0, 0])
+}

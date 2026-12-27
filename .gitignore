@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+firmware/test/tests
+firmware/test/live
+.DS_Store
+Thumbs.db
